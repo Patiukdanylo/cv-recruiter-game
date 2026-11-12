@@ -181,6 +181,14 @@ describe('game over sockets', () => {
     expect(results.rows.filter((r) => r.answered)).toHaveLength(1);
     expect(results.rows).toHaveLength(12);
   });
+
+  it('answers "done" (not an error) to a next-card call after the game ended', async () => {
+    const { host, room, players } = await lobbyWith(['Mila']);
+    await env.call(host, 'host:start', room);
+    await env.call(host, 'host:end', room);
+    const next = await env.call(players[0]!.s, 'player:nextCard');
+    expect(next).toEqual({ ok: true, done: true });
+  });
 });
 
 describe('rate limit', () => {

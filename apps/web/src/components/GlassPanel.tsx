@@ -1,0 +1,57 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useUi } from '../store/ui';
+
+type Props = { children: ReactNode; sheet?: ReactNode; label: string };
+
+/** The frosted panel: right side on laptop, bottom sheet on phone. */
+export function GlassPanel({ children, sheet, label }: Props) {
+  const hidden = useUi((s) => s.panelHidden);
+  const room3d = useUi((s) => s.room3d);
+  const set = useUi((s) => s.set);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const viewRef = useRef<HTMLButtonElement>(null);
+  const wasHidden = useRef(hidden);
+  const panelRef = useRef<HTMLElement>(null);
+
+  // React 18 has no `inert` prop: set it directly so a hidden panel can't be tabbed into.
+  useEffect(() => {
+    panelRef.current?.toggleAttribute('inert', hidden);
+  }, [hidden]);
+
+  useEffect(() => {
+    if (hidden) backRef.current?.focus();
+    else if (wasHidden.current) viewRef.current?.focus();
+    wasHidden.current = hidden;
+  }, [hidden]);
+
+  return (
+    <>
+      <aside
+        ref={panelRef}
+        id="panel"
+        aria-label={label}
+        className={`panel ${hidden ? 'panel-away' : ''} ${room3d === 'off' ? 'full' : ''}`}
+      >
+        <div className="panel-scroll" id="panel-scroll">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="text-[15px] font-extrabold tracking-[-.01em]">
+              Kestrel Labs <span className="font-semibold text-muted">· Talent team</span>
+            </div>
+            {room3d === 'on' && (
+              <button ref={viewRef} type="button" className="ghost" onClick={() => set({ panelHidden: true })}>
+                View room
+              </button>
+            )}
+          </div>
+          {children}
+        </div>
+        {sheet}
+      </aside>
+      {hidden && (
+        <button ref={backRef} type="button" className="room-btn" onClick={() => set({ panelHidden: false })}>
+          Back to the quiz
+        </button>
+      )}
+    </>
+  );
+}

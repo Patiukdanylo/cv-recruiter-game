@@ -1,0 +1,134 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { EV, type Ranking, type Results, type RoomPlayers } from '@cv/shared';
+import { FeedbackSheet } from '../components/FeedbackSheet';
+import { GlassPanel } from '../components/GlassPanel';
+import { Notice } from '../components/Notice';
+import { reducedMotion } from '../lib/motion';
+import { socket } from '../lib/socket';
+import { CardScreen } from '../screens/CardScreen';
+import { Lobby } from '../screens/Lobby';
+import { ResultsScreen } from '../screens/ResultsScreen';
+import { useGame } from '../store/game';
+import { useUi } from '../store/ui';
+
+/** /play: lobby → cards → results, driven by the server. */
+export function Play() {
+  const g = useGame();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const pendingResults = useRef<Results | null>(null);
+
+  // Socket wiring and resume after refresh / reconnect.
+  useEffect(() => {
+    const game = useGame.getState;
+    const ui = useUi.getState;
+    const onConnect = () => {
+      ui().set({ connection: 'online' });
+      void game().resume();
+    };
+    const onDisconnect = () => ui().set({ connection: 'reconnecting' });
+    const onStarted = () => void game().nextCard();
+    const onPlayers = (p: RoomPlayers) => game().set({ playerCount: p.count });
+    const onRanking = (ranking: Ranking) => {
+      game().set({ ranking, playerCount: ranking.playerCount });
+      if (game().phase === 'results' && game().results) void game().loadResults();
+    };
+    const onEnded = ({ results }: { results: Results }) => {
+      const s = game();
+      // Let the player read the feedback first; results come with their next tap.
+      if (s.phase === 'card' && s.result) pendingResults.current = results;
+      else s.set({ phase: 'results', results, card: undefined, result: undefined });
+    };
+
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on(EV.gameStarted, onStarted);
+    socket.on(EV.roomPlayers, onPlayers);
+    socket.on(EV.roomRanking, onRanking);
+    socket.on(EV.gameEnded, onEnded);
+    if (socket.connected) void game().resume();
+    else socket.connect();
+    return () => {
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off(EV.gameStarted, onStarted);
+      socket.off(EV.roomPlayers, onPlayers);
+      socket.off(EV.roomRanking, onRanking);
+      socket.off(EV.gameEnded, onEnded);
+    };
+  }, []);
+
+  // Feedback sheet: after a correct answer wait for the "+points" float, after a wrong one open quickly.
+  const resultId = g.result ? `${g.result.cardId}` : '';
+  useEffect(() => {
+    if (!g.result) return setSheetOpen(false);
+    if (reducedMotion()) return setSheetOpen(true);
+    const id = setTimeout(() => setSheetOpen(true), g.result.correct ? 450 : 150);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultId]);
+
+  // New card or results: scroll the panel back to the top.
+  const viewKey = g.phase === 'card' ? g.card?.card.id : g.phase;
+  useEffect(() => {
+    document.getElementById('panel-scroll')?.scrollTo({ top: 0 });
+  }, [viewKey]);
+
+  // The wall screen in the 3D room shows the live ranking.
+  useEffect(() => {
+    useUi.getState().set({
+      wall: {
+        kind: 'ranking',
+        subtitle: `Candidates reviewed: ${g.history.length} of ${g.total}`,
+        rows: (g.ranking?.top5 ?? []).map((r) => ({ ...r, me: r.name === g.name })),
+      },
+    });
+  }, [g.ranking, g.history.length, g.total, g.name]);
+
+  const onNext = () => {
+    if (pendingResults.current) {
+      const results = pendingResults.current;
+      pendingResults.current = null;
+      return g.set({ phase: 'results', results, card: undefined, result: undefined });
+    }
+    if (g.result?.last) void g.loadResults();
+    else void g.nextCard();
+  };
+
+  const sheet =
+    g.phase === 'card' ? (
+      <FeedbackSheet result={g.result} open={sheetOpen && !!g.result} onNext={onNext} busy={g.busy} />
+    ) : undefined;
+
+  return (
+    <GlassPanel label="CV Recruiter quiz" sheet={sheet}>
+      <Notice text={g.notice} />
+      {g.phase === 'connecting' && <p className="m-0 font-semibold text-muted">Connecting…</p>}
+      {g.phase === 'lost' && (
+        <section className="flex flex-col gap-3.5">
+          <h1 className="m-0 text-[20px] font-extrabold">You're not in a game</h1>
+          <Link to="/" className="primary grid place-items-center no-underline">
+            Join a game
+          </Link>
+        </section>
+      )}
+      {g.phase === 'lobby' && <Lobby name={g.name} playerCount={g.playerCount} />}
+      {g.phase === 'card' && g.card && (
+        <CardScreen
+          card={g.card}
+          deadline={g.deadline}
+          removed={g.removed}
+          result={g.result}
+          history={g.history}
+          score={g.score}
+          streak={g.streak}
+          powerUps={g.powerUps}
+          busy={g.busy}
+          onAnswer={(c) => void g.answer(c)}
+          onPowerUp={(t) => void g.powerUp(t)}
+        />
+      )}
+      {g.phase === 'results' && g.results && <ResultsScreen results={g.results} />}
+    </GlassPanel>
+  );
+}

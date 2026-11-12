@@ -81,7 +81,8 @@ export class Game {
 
   nextCard(room: Room, player: Player, now: number): CardPayload | { done: true } {
     if (room.status === 'lobby') throw new GameError("The game hasn't started yet.");
-    if (room.status === 'ended') throw new GameError('This game has ended.');
+    // Ended (by the host, or because everyone finished): the client goes to its results.
+    if (room.status === 'ended') return { done: true };
     this.closeIfExpired(room, player, now);
     player.awaitingNext = false;
     if (player.current) return this.payload(room, player, player.current, now);
