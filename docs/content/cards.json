@@ -1,37 +1,115 @@
 {
-  "version": 1,
+  "version": 2,
   "concepts": [
-    { "id": 1, "name": "Contact information" },
-    { "id": 2, "name": "Professional summary / profile" },
-    { "id": 3, "name": "Tailoring for each application" },
-    { "id": 4, "name": "Reverse chronological order" },
-    { "id": 5, "name": "Action verbs" },
-    { "id": 6, "name": "Quantifying achievements" },
-    { "id": 7, "name": "Hard vs soft skills" },
-    { "id": 8, "name": "Layout and design" },
-    { "id": 9, "name": "Consistent personal brand" },
-    { "id": 10, "name": "Education and certifications" },
-    { "id": 11, "name": "Work experience vs student jobs vs internships" },
-    { "id": 12, "name": "Volunteer work and extracurriculars" },
-    { "id": 13, "name": "Languages and technical skills" },
-    { "id": 14, "name": "Keywords for ATS" },
-    { "id": 15, "name": "No typos or grammar errors" },
-    { "id": 16, "name": "Priorities: education top and centre" }
+    {
+      "id": 1,
+      "name": "Contact information"
+    },
+    {
+      "id": 2,
+      "name": "Professional summary / profile"
+    },
+    {
+      "id": 3,
+      "name": "Tailoring for each application"
+    },
+    {
+      "id": 4,
+      "name": "Reverse chronological order"
+    },
+    {
+      "id": 5,
+      "name": "Action verbs"
+    },
+    {
+      "id": 6,
+      "name": "Quantifying achievements"
+    },
+    {
+      "id": 7,
+      "name": "Hard vs soft skills"
+    },
+    {
+      "id": 8,
+      "name": "Layout and design"
+    },
+    {
+      "id": 9,
+      "name": "Consistent personal brand"
+    },
+    {
+      "id": 10,
+      "name": "Education and certifications"
+    },
+    {
+      "id": 11,
+      "name": "Work experience vs student jobs vs internships"
+    },
+    {
+      "id": 12,
+      "name": "Volunteer work and extracurriculars"
+    },
+    {
+      "id": 13,
+      "name": "Languages and technical skills"
+    },
+    {
+      "id": 14,
+      "name": "Keywords for ATS"
+    },
+    {
+      "id": 15,
+      "name": "No typos or grammar errors"
+    },
+    {
+      "id": 16,
+      "name": "Priorities: education top and centre"
+    }
   ],
   "talk": "Pair challenge, 30 seconds: rewrite \"Responsible for various tasks\" with an action verb and a number. Read it to your neighbour.",
-  "defaultDeck": [
-    "cv-contact-email",
-    "cv-profile-generic",
-    "cv-skills-percent",
-    "cl-opening-named",
-    "cv-experience-order",
-    "cv-duty-not-result",
-    "cv-action-verb",
-    "cv-typo",
-    "cv-ats-keyword",
-    "cl-wrong-company",
-    "cv-education-first",
-    "app-verdict-invite"
+  "rounds": [
+    {
+      "title": "First screening",
+      "subtitle": "CV basics: what a recruiter sees in 7 seconds",
+      "cards": [
+        "cv-contact-email",
+        "cv-layout-compare",
+        "cv-profile-generic",
+        "cv-personal-details",
+        "cv-order-experience",
+        "cv-skills-percent",
+        "cv-typo",
+        "app-verdict-reject"
+      ]
+    },
+    {
+      "title": "Proof, not promises",
+      "subtitle": "Experience, numbers and skills",
+      "cards": [
+        "cv-action-verb",
+        "cv-duty-not-result",
+        "cv-quantify-ab",
+        "cv-soft-skill",
+        "cv-rewrite-bullet",
+        "cv-student-job",
+        "cv-ats-keyword",
+        "app-verdict-invite"
+      ]
+    },
+    {
+      "title": "The cover letter",
+      "subtitle": "Tailoring, tone and the final call",
+      "cards": [
+        "cl-opening-named",
+        "cl-red-flags",
+        "cl-paragraph",
+        "cv-brand",
+        "cv-order-sections",
+        "cv-volunteer",
+        "cl-rewrite-closing",
+        "app-verdict-final"
+      ]
+    }
   ],
   "cards": [
     {
@@ -39,16 +117,33 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Contact",
-      "candidate": { "name": "Kwame Mensah", "applyingFor": "Junior Back-end Developer, Rivet Systems" },
+      "candidate": {
+        "name": "Kwame Mensah",
+        "applyingFor": "Junior Back-end Developer, Rivet Systems"
+      },
       "rows": [
-        { "text": "Kwame Mensah · Rotterdam · +31 6 2345 6789" },
-        { "text": "partyking2003@hotmail.com", "highlight": true },
-        { "text": "linkedin.com/in/kwamemensah · github.com/kmensah" }
+        {
+          "text": "Kwame Mensah · Rotterdam · +31 6 2345 6789"
+        },
+        {
+          "text": "partyking2003@hotmail.com",
+          "highlight": true
+        },
+        {
+          "text": "linkedin.com/in/kwamemensah · github.com/kmensah"
+        }
       ],
       "prompt": "What should Kwame fix in his contact details?",
-      "options": ["Nothing, it's his real email", "Use a plain firstname.lastname address", "Add his home address and date of birth"],
+      "options": [
+        "Nothing, it's his real email",
+        "Use a plain firstname.lastname address",
+        "Add his home address and date of birth"
+      ],
       "answer": 1,
-      "concepts": [1, 9],
+      "concepts": [
+        1,
+        9
+      ],
       "takeaway": "Your email is the first line a recruiter reads. Keep it plain: firstname.lastname@…"
     },
     {
@@ -56,15 +151,33 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Profile",
-      "candidate": { "name": "Liam O'Connor", "applyingFor": "Junior Java Developer, Kestrel Labs" },
+      "candidate": {
+        "name": "Liam O'Connor",
+        "applyingFor": "Junior Java Developer, Kestrel Labs"
+      },
       "rows": [
-        { "label": "Profile", "text": "Hard-working team player passionate about synergy and excellence.", "highlight": true },
-        { "label": "Project", "text": "Built a Spring Boot API for a student-housing app with 300 users." }
+        {
+          "label": "Profile",
+          "text": "Hard-working team player passionate about synergy and excellence.",
+          "highlight": true
+        },
+        {
+          "label": "Project",
+          "text": "Built a Spring Boot API for a student-housing app with 300 users."
+        }
       ],
       "prompt": "How should Liam fix his profile?",
-      "options": ["Add more strong adjectives", "Name the target role and one proof", "Delete the profile section", "Open with a famous quote"],
+      "options": [
+        "Add more strong adjectives",
+        "Name the target role and one proof",
+        "Delete the profile section",
+        "Open with a famous quote"
+      ],
       "answer": 1,
-      "concepts": [2, 3],
+      "concepts": [
+        2,
+        3
+      ],
       "takeaway": "A profile should fit only you: the role you want plus one proof, like his 300-user API."
     },
     {
@@ -72,16 +185,37 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Skills",
-      "candidate": { "name": "Mei Tanaka", "applyingFor": "Junior Front-end Developer, Kestrel Labs" },
+      "candidate": {
+        "name": "Mei Tanaka",
+        "applyingFor": "Junior Front-end Developer, Kestrel Labs"
+      },
       "rows": [
-        { "label": "Profile", "text": "Front-end student who built a React booking widget for 1,200 users." },
-        { "label": "Skills", "text": "Java 80% · React 70% · Teamwork 95%", "highlight": true },
-        { "label": "Education", "text": "BSc HBO-ICT, Hogeschool Utrecht · 2023 – now" }
+        {
+          "label": "Profile",
+          "text": "Front-end student who built a React booking widget for 1,200 users."
+        },
+        {
+          "label": "Skills",
+          "text": "Java 80% · React 70% · Teamwork 95%",
+          "highlight": true
+        },
+        {
+          "label": "Education",
+          "text": "BSc HBO-ICT, Hogeschool Utrecht · 2023 – now"
+        }
       ],
       "prompt": "What should Mei change in her skills line?",
-      "options": ["Raise the percentages", "Name the tools and link proof", "Move skills to page 2", "Drop React"],
+      "options": [
+        "Raise the percentages",
+        "Name the tools and link proof",
+        "Move skills to page 2",
+        "Drop React"
+      ],
       "answer": 1,
-      "concepts": [13, 7],
+      "concepts": [
+        13,
+        7
+      ],
       "takeaway": "\"80%\" has no scale and can't be checked. List the tool and point to a project that shows it."
     },
     {
@@ -89,9 +223,15 @@
       "kind": "choice",
       "docType": "coverLetter",
       "section": "Opening",
-      "candidate": { "name": "Aisha Bello", "applyingFor": "Junior Mobile Developer, Kestrel Labs" },
+      "candidate": {
+        "name": "Aisha Bello",
+        "applyingFor": "Junior Mobile Developer, Kestrel Labs"
+      },
       "rows": [
-        { "text": "Dear Sir/Madam, I am writing to apply for the position advertised on your website.", "highlight": true }
+        {
+          "text": "Dear Sir/Madam, I am writing to apply for the position advertised on your website.",
+          "highlight": true
+        }
       ],
       "prompt": "The vacancy names the hiring manager, Sanne de Wit. What's the best first line?",
       "options": [
@@ -101,7 +241,9 @@
         "To whom it may concern,"
       ],
       "answer": 1,
-      "concepts": [3],
+      "concepts": [
+        3
+      ],
       "takeaway": "Use the name in the vacancy and give one reason you want this team, in the first sentence."
     },
     {
@@ -109,16 +251,33 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Experience",
-      "candidate": { "name": "Sofia Marín", "applyingFor": "IT Support Intern, Northdesk" },
+      "candidate": {
+        "name": "Sofia Marín",
+        "applyingFor": "IT Support Intern, Northdesk"
+      },
       "rows": [
-        { "label": "Experience", "text": "2021 · Cashier, Albert Heijn" },
-        { "text": "2023 · Helpdesk volunteer, campus IT" },
-        { "text": "2025 · IT intern, Northdesk Rotterdam", "highlight": true }
+        {
+          "label": "Experience",
+          "text": "2021 · Cashier, Albert Heijn"
+        },
+        {
+          "text": "2023 · Helpdesk volunteer, campus IT"
+        },
+        {
+          "text": "2025 · IT intern, Northdesk Rotterdam",
+          "highlight": true
+        }
       ],
       "prompt": "Which line should sit at the top of her experience?",
-      "options": ["2021 · Cashier", "2023 · Helpdesk volunteer", "2025 · IT intern"],
+      "options": [
+        "2021 · Cashier",
+        "2023 · Helpdesk volunteer",
+        "2025 · IT intern"
+      ],
       "answer": 2,
-      "concepts": [4],
+      "concepts": [
+        4
+      ],
       "takeaway": "Newest first. Her most relevant job is buried at the bottom where nobody reads."
     },
     {
@@ -126,16 +285,30 @@
       "kind": "tapLine",
       "docType": "cv",
       "section": "Experience",
-      "candidate": { "name": "Daan de Vries", "applyingFor": "Junior Front-end Developer, Kestrel Labs" },
+      "candidate": {
+        "name": "Daan de Vries",
+        "applyingFor": "Junior Front-end Developer, Kestrel Labs"
+      },
       "rows": [
-        { "text": "Front-end intern, Studio Lanterfant · Feb – Jul 2025" },
-        { "text": "Built a booking widget used by 1,200 students." },
-        { "text": "Responsible for various tasks." },
-        { "text": "React · TypeScript · Git · Figma" }
+        {
+          "text": "Front-end intern, Studio Lanterfant · Feb – Jul 2025"
+        },
+        {
+          "text": "Built a booking widget used by 1,200 students."
+        },
+        {
+          "text": "Responsible for various tasks."
+        },
+        {
+          "text": "React · TypeScript · Git · Figma"
+        }
       ],
       "prompt": "Tap the line a recruiter would skip.",
       "answer": 2,
-      "concepts": [6, 5],
+      "concepts": [
+        6,
+        5
+      ],
       "takeaway": "Duties say nothing. Say what changed because of you, with a number if you can."
     },
     {
@@ -143,14 +316,27 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Experience",
-      "candidate": { "name": "Lucas Ferreira", "applyingFor": "Junior Data Analyst, Brightwell Insurance" },
+      "candidate": {
+        "name": "Lucas Ferreira",
+        "applyingFor": "Junior Data Analyst, Brightwell Insurance"
+      },
       "rows": [
-        { "label": "Data intern, Brightwell · 2025", "text": "_____ a Python script that cut weekly reporting from 2 hours to 10 minutes.", "highlight": true }
+        {
+          "label": "Data intern, Brightwell · 2025",
+          "text": "_____ a Python script that cut weekly reporting from 2 hours to 10 minutes.",
+          "highlight": true
+        }
       ],
       "prompt": "Pick the strongest start for this line.",
-      "options": ["Was responsible for", "Automated", "Helped with"],
+      "options": [
+        "Was responsible for",
+        "Automated",
+        "Helped with"
+      ],
       "answer": 1,
-      "concepts": [5],
+      "concepts": [
+        5
+      ],
       "takeaway": "Start every line with a verb that says what you did: built, automated, led, reduced."
     },
     {
@@ -158,16 +344,27 @@
       "kind": "tapWord",
       "docType": "cv",
       "section": "Profile",
-      "candidate": { "name": "Omar Siddiqui", "applyingFor": "Junior Data Analyst, Brightwell Insurance" },
+      "candidate": {
+        "name": "Omar Siddiqui",
+        "applyingFor": "Junior Data Analyst, Brightwell Insurance"
+      },
       "rows": [
-        { "label": "Profile", "text": "Strong attention to detial and clear reporting in SQL and Power BI." },
-        { "label": "Education", "text": "BSc Computer Science, TU Delft · 2026" }
+        {
+          "label": "Profile",
+          "text": "Strong attention to detial and clear reporting in SQL and Power BI."
+        },
+        {
+          "label": "Education",
+          "text": "BSc Computer Science, TU Delft · 2026"
+        }
       ],
       "wordRow": 0,
       "prompt": "Tap the typo.",
       "answer": 3,
       "fix": "detail",
-      "concepts": [15],
+      "concepts": [
+        15
+      ],
       "takeaway": "A typo next to \"attention to detail\" cancels the claim. Read your CV out loud before sending."
     },
     {
@@ -175,15 +372,29 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Skills",
-      "candidate": { "name": "Omar Siddiqui", "applyingFor": "Junior Back-end Developer, Rivet Systems" },
+      "candidate": {
+        "name": "Omar Siddiqui",
+        "applyingFor": "Junior Back-end Developer, Rivet Systems"
+      },
       "must": "Java · Spring · SQL · REST",
       "rows": [
-        { "label": "Skills", "text": "Java · Spring Boot · REST APIs · Docker", "highlight": true }
+        {
+          "label": "Skills",
+          "text": "Java · Spring Boot · REST APIs · Docker",
+          "highlight": true
+        }
       ],
       "prompt": "The ATS scans for the vacancy's must-haves. Which one is missing?",
-      "options": ["SQL", "Java", "REST"],
+      "options": [
+        "SQL",
+        "Java",
+        "REST"
+      ],
       "answer": 0,
-      "concepts": [14, 3],
+      "concepts": [
+        14,
+        3
+      ],
       "takeaway": "An ATS matches exact words. Copy the vacancy's must-haves into your CV as plain text."
     },
     {
@@ -191,15 +402,30 @@
       "kind": "choice",
       "docType": "coverLetter",
       "section": "Body",
-      "candidate": { "name": "Omar Siddiqui", "applyingFor": "Junior Back-end Developer, Kestrel Labs" },
+      "candidate": {
+        "name": "Omar Siddiqui",
+        "applyingFor": "Junior Back-end Developer, Kestrel Labs"
+      },
       "rows": [
-        { "text": "Dear Ms de Wit," },
-        { "text": "I built a Spring Boot API for a student-housing app with 300 users. That is exactly why I want to join Brightwell Insurance.", "highlight": true }
+        {
+          "text": "Dear Ms de Wit,"
+        },
+        {
+          "text": "I built a Spring Boot API for a student-housing app with 300 users. That is exactly why I want to join Brightwell Insurance.",
+          "highlight": true
+        }
       ],
       "prompt": "Omar sent this to Kestrel Labs. What gives him away?",
-      "options": ["The letter is too short", "Wrong company name: a copy-paste letter", "He should write \"Dear Sir/Madam\""],
+      "options": [
+        "The letter is too short",
+        "Wrong company name: a copy-paste letter",
+        "He should write \"Dear Sir/Madam\""
+      ],
       "answer": 1,
-      "concepts": [3, 15],
+      "concepts": [
+        3,
+        15
+      ],
       "takeaway": "A recruiter stops reading at the wrong company name. Write each letter for one vacancy."
     },
     {
@@ -207,17 +433,40 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Order of sections",
-      "candidate": { "name": "Yuna Park", "applyingFor": "Junior Cloud Engineer, Rivet Systems" },
+      "candidate": {
+        "name": "Yuna Park",
+        "applyingFor": "Junior Cloud Engineer, Rivet Systems"
+      },
       "rows": [
-        { "label": "1", "text": "Profile" },
-        { "label": "2", "text": "Hobbies: gaming, cooking, travel" },
-        { "label": "3", "text": "Skills: AWS · Linux · Python" },
-        { "label": "4", "text": "Education: BSc Computer Science, TU Delft (2023 – now) · AWS Cloud Practitioner (2025)", "highlight": true }
+        {
+          "label": "1",
+          "text": "Profile"
+        },
+        {
+          "label": "2",
+          "text": "Hobbies: gaming, cooking, travel"
+        },
+        {
+          "label": "3",
+          "text": "Skills: AWS · Linux · Python"
+        },
+        {
+          "label": "4",
+          "text": "Education: BSc Computer Science, TU Delft (2023 – now) · AWS Cloud Practitioner (2025)",
+          "highlight": true
+        }
       ],
       "prompt": "Yuna has no work experience yet. What should come right after her profile?",
-      "options": ["Hobbies", "Education and certifications", "Skills"],
+      "options": [
+        "Hobbies",
+        "Education and certifications",
+        "Skills"
+      ],
       "answer": 1,
-      "concepts": [16, 10],
+      "concepts": [
+        16,
+        10
+      ],
       "takeaway": "Without much experience, your degree and certificates are your strongest proof. Put them on top."
     },
     {
@@ -225,32 +474,65 @@
       "kind": "verdict",
       "docType": "application",
       "section": "CV + cover letter",
-      "candidate": { "name": "Sofia Marín", "applyingFor": "IT Support Intern, Northdesk" },
+      "candidate": {
+        "name": "Sofia Marín",
+        "applyingFor": "IT Support Intern, Northdesk"
+      },
       "rows": [
-        { "label": "CV", "text": "Helpdesk volunteer, campus IT: solved about 40 tickets a week, rated 4.8 / 5." },
-        { "label": "CV", "text": "Wrote a printer-setup guide that halved repeat tickets." },
-        { "label": "Skills", "text": "Windows 11 · Active Directory · Jira Service Management" },
-        { "label": "Cover letter", "text": "Dear Mr Bakker, Northdesk's 24/7 student support is exactly the kind of help desk I want to grow in." }
+        {
+          "label": "CV",
+          "text": "Helpdesk volunteer, campus IT: solved about 40 tickets a week, rated 4.8 / 5."
+        },
+        {
+          "label": "CV",
+          "text": "Wrote a printer-setup guide that halved repeat tickets."
+        },
+        {
+          "label": "Skills",
+          "text": "Windows 11 · Active Directory · Jira Service Management"
+        },
+        {
+          "label": "Cover letter",
+          "text": "Dear Mr Bakker, Northdesk's 24/7 student support is exactly the kind of help desk I want to grow in."
+        }
       ],
-      "prompt": "Final candidate. Invite Sofia to an interview?",
-      "options": ["Reject", "Invite"],
+      "prompt": "Final candidate of the round. Invite Sofia to an interview?",
+      "options": [
+        "Reject",
+        "Invite"
+      ],
       "answer": 1,
-      "concepts": [3, 6],
+      "concepts": [
+        3,
+        6
+      ],
       "takeaway": "Numbers as proof plus a letter written for this company: that is an invite."
     },
     {
       "id": "cv-quantify-ab",
-      "kind": "choice",
+      "kind": "compare",
       "docType": "cv",
       "section": "Experience",
-      "candidate": { "name": "Elena Popescu", "applyingFor": "Junior Web Developer, Kestrel Labs" },
+      "candidate": {
+        "name": "Elena Popescu",
+        "applyingFor": "Junior Web Developer, Kestrel Labs"
+      },
       "rows": [
-        { "label": "Web intern, Studio Lanterfant · 2025", "text": "Two versions of the same line. Which one goes on the CV?" }
+        {
+          "label": "Web intern, Studio Lanterfant · 2025",
+          "text": "Two versions of the same experience line."
+        }
       ],
-      "prompt": "Which line would you rather read?",
-      "options": ["Helped improve the website.", "Cut the website's load time by 40% by compressing images."],
+      "prompt": "Which line goes on the CV?",
+      "options": [
+        "Helped improve the website.",
+        "Cut the website's load time by 40% by compressing images."
+      ],
       "answer": 1,
-      "concepts": [6, 5],
+      "concepts": [
+        6,
+        5
+      ],
       "takeaway": "A number turns a claim into proof. Count users, time saved, percentages or tickets."
     },
     {
@@ -258,14 +540,28 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Skills",
-      "candidate": { "name": "Jonas Weber", "applyingFor": "Junior Full-stack Developer, Kestrel Labs" },
+      "candidate": {
+        "name": "Jonas Weber",
+        "applyingFor": "Junior Full-stack Developer, Kestrel Labs"
+      },
       "rows": [
-        { "label": "Skills", "text": "Docker · Conflict resolution · PostgreSQL · Figma", "highlight": true }
+        {
+          "label": "Skills",
+          "text": "Docker · Conflict resolution · PostgreSQL · Figma",
+          "highlight": true
+        }
       ],
       "prompt": "Which of these is a soft skill?",
-      "options": ["Docker", "Conflict resolution", "PostgreSQL", "Figma"],
+      "options": [
+        "Docker",
+        "Conflict resolution",
+        "PostgreSQL",
+        "Figma"
+      ],
       "answer": 1,
-      "concepts": [7],
+      "concepts": [
+        7
+      ],
       "takeaway": "Soft skills need a story as proof: \"Settled a scope conflict in a 5-person project team.\""
     },
     {
@@ -273,14 +569,27 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Experience",
-      "candidate": { "name": "Lucas Ferreira", "applyingFor": "IT Support Intern, Northdesk" },
+      "candidate": {
+        "name": "Lucas Ferreira",
+        "applyingFor": "IT Support Intern, Northdesk"
+      },
       "rows": [
-        { "label": "Experience", "text": "Weekend job, Jumbo supermarket · 2022 – now", "highlight": true }
+        {
+          "label": "Experience",
+          "text": "Weekend job, Jumbo supermarket · 2022 – now",
+          "highlight": true
+        }
       ],
       "prompt": "Should Lucas keep his supermarket job on his IT CV?",
-      "options": ["No, it isn't IT", "Yes, short, with a transferable skill", "Yes, at the very top"],
+      "options": [
+        "No, it isn't IT",
+        "Yes, short, with a transferable skill",
+        "Yes, at the very top"
+      ],
       "answer": 1,
-      "concepts": [11],
+      "concepts": [
+        11
+      ],
       "takeaway": "Student jobs count. Keep them short and name the skill that transfers, like customer contact."
     },
     {
@@ -288,14 +597,26 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Extracurricular",
-      "candidate": { "name": "Aisha Bello", "applyingFor": "Junior Developer, Kestrel Labs" },
+      "candidate": {
+        "name": "Aisha Bello",
+        "applyingFor": "Junior Developer, Kestrel Labs"
+      },
       "rows": [
-        { "label": "Volunteer", "text": "Run a weekly coding club for 12 kids at the public library.", "highlight": true }
+        {
+          "label": "Volunteer",
+          "text": "Run a weekly coding club for 12 kids at the public library.",
+          "highlight": true
+        }
       ],
       "prompt": "Keep this line on her developer CV?",
-      "options": ["Keep it", "Cut it"],
+      "options": [
+        "Keep it",
+        "Cut it"
+      ],
       "answer": 0,
-      "concepts": [12],
+      "concepts": [
+        12
+      ],
       "takeaway": "Relevant volunteering shows skills with proof. Keep it; cut volunteering that says nothing about the job."
     },
     {
@@ -303,14 +624,27 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Layout",
-      "candidate": { "name": "Daan de Vries", "applyingFor": "Junior Developer, Rivet Systems" },
+      "candidate": {
+        "name": "Daan de Vries",
+        "applyingFor": "Junior Developer, Rivet Systems"
+      },
       "rows": [
-        { "text": "3 pages · 9 pt font · two columns · skill bars and icons", "highlight": true }
+        {
+          "text": "3 pages · 9 pt font · two columns · skill bars and icons",
+          "highlight": true
+        }
       ],
       "prompt": "What's the best fix for Daan's CV layout?",
-      "options": ["Smaller font to fit more", "1–2 pages, clear headings, 10–12 pt, one column", "Add a background photo"],
+      "options": [
+        "Smaller font to fit more",
+        "1–2 pages, clear headings, 10–12 pt, one column",
+        "Add a background photo"
+      ],
       "answer": 1,
-      "concepts": [8, 14],
+      "concepts": [
+        8,
+        14
+      ],
       "takeaway": "Readable beats fancy: recruiters skim, and an ATS can't read columns, bars or icons well."
     },
     {
@@ -318,16 +652,35 @@
       "kind": "choice",
       "docType": "cv",
       "section": "Online presence",
-      "candidate": { "name": "Elena Popescu", "applyingFor": "Junior Back-end Developer, Kestrel Labs" },
+      "candidate": {
+        "name": "Elena Popescu",
+        "applyingFor": "Junior Back-end Developer, Kestrel Labs"
+      },
       "rows": [
-        { "label": "CV title", "text": "UX designer" },
-        { "label": "LinkedIn headline", "text": "Back-end developer · open to work" },
-        { "label": "GitHub", "text": "0 public repositories", "highlight": true }
+        {
+          "label": "CV title",
+          "text": "UX designer"
+        },
+        {
+          "label": "LinkedIn headline",
+          "text": "Back-end developer · open to work"
+        },
+        {
+          "label": "GitHub",
+          "text": "0 public repositories",
+          "highlight": true
+        }
       ],
       "prompt": "What's the problem here?",
-      "options": ["Her personal brand doesn't match", "She has too many links", "Nothing, recruiters don't check"],
+      "options": [
+        "Her personal brand doesn't match",
+        "She has too many links",
+        "Nothing, recruiters don't check"
+      ],
       "answer": 0,
-      "concepts": [9],
+      "concepts": [
+        9
+      ],
       "takeaway": "Recruiters check your links. CV, LinkedIn and GitHub should tell the same story."
     },
     {
@@ -335,15 +688,338 @@
       "kind": "choice",
       "docType": "coverLetter",
       "section": "Middle paragraph",
-      "candidate": { "name": "Mei Tanaka", "applyingFor": "Junior Front-end Developer, Kestrel Labs" },
+      "candidate": {
+        "name": "Mei Tanaka",
+        "applyingFor": "Junior Front-end Developer, Kestrel Labs"
+      },
       "rows": [
-        { "text": "The vacancy asks for React, accessibility and teamwork." }
+        {
+          "text": "The vacancy asks for React, accessibility and teamwork."
+        }
       ],
       "prompt": "Which middle paragraph adds the most to her CV?",
-      "options": ["A list of every course she took", "One project story that matches their must-haves, with a result", "Her full work history again"],
+      "options": [
+        "A list of every course she took",
+        "One project story that matches their must-haves, with a result",
+        "Her full work history again"
+      ],
       "answer": 1,
-      "concepts": [3, 6],
+      "concepts": [
+        3,
+        6
+      ],
       "takeaway": "A cover letter doesn't repeat the CV. Tell one story that proves their must-haves."
+    },
+    {
+      "id": "cv-personal-details",
+      "kind": "tapLine",
+      "docType": "cv",
+      "section": "Contact",
+      "candidate": {
+        "name": "Lotte Visser",
+        "applyingFor": "Junior UX Developer, Kestrel Labs"
+      },
+      "rows": [
+        {
+          "text": "Lotte Visser · Utrecht · +31 6 1234 5678"
+        },
+        {
+          "text": "lotte.visser@gmail.com"
+        },
+        {
+          "text": "Born 12-03-2003 · single · two cats"
+        },
+        {
+          "text": "linkedin.com/in/lottevisser · lottevisser.dev"
+        }
+      ],
+      "prompt": "Tap the line that doesn't belong in contact details.",
+      "answer": 2,
+      "concepts": [
+        1
+      ],
+      "takeaway": "Name, city, phone, email, links. Birthday, relationship status and pets don't get you hired."
+    },
+    {
+      "id": "cv-layout-compare",
+      "kind": "compare",
+      "docType": "cv",
+      "section": "Layout",
+      "candidate": {
+        "name": "Daan de Vries",
+        "applyingFor": "Junior Developer, Rivet Systems"
+      },
+      "rows": [
+        {
+          "text": "Two versions of Daan's CV. A recruiter has about 7 seconds per CV."
+        }
+      ],
+      "prompt": "Which CV gets read, by a human and by the ATS?",
+      "options": [
+        "3 pages · two columns · 9 pt · skill bars and icons",
+        "1 page · one column · 11 pt · clear headings"
+      ],
+      "answer": 1,
+      "concepts": [
+        8,
+        14
+      ],
+      "takeaway": "Readable beats fancy: recruiters skim, and an ATS can't read columns, bars or icons well."
+    },
+    {
+      "id": "cv-order-experience",
+      "kind": "order",
+      "docType": "cv",
+      "section": "Experience",
+      "candidate": {
+        "name": "Sofia Marín",
+        "applyingFor": "IT Support Intern, Northdesk"
+      },
+      "rows": [
+        {
+          "text": "2021 – 2023 · Cashier, Albert Heijn"
+        },
+        {
+          "text": "2025 – now · IT intern, Northdesk Rotterdam"
+        },
+        {
+          "text": "2023 – 2024 · Helpdesk volunteer, campus IT"
+        },
+        {
+          "text": "2024 – 2025 · Teaching assistant, Databases"
+        }
+      ],
+      "prompt": "Tap the jobs in the order they belong on her CV, top first.",
+      "answer": 0,
+      "order": [
+        1,
+        3,
+        2,
+        0
+      ],
+      "concepts": [
+        4
+      ],
+      "takeaway": "Reverse chronological: newest first, so the most relevant job is the first thing a recruiter reads."
+    },
+    {
+      "id": "app-verdict-reject",
+      "kind": "verdict",
+      "docType": "application",
+      "section": "CV + cover letter",
+      "candidate": {
+        "name": "Tom Jansen",
+        "applyingFor": "Junior Front-end Developer, Kestrel Labs"
+      },
+      "rows": [
+        {
+          "label": "Profile",
+          "text": "Motivated student looking for any job in IT."
+        },
+        {
+          "label": "Experience",
+          "text": "Web agency intern: responsible for various tasks."
+        },
+        {
+          "label": "Skills",
+          "text": "Word 90% · Excel 85% · Teamwork 100%"
+        },
+        {
+          "label": "Cover letter",
+          "text": "Dear Sir/Madam, I would love to work at Brightwell Insurance."
+        }
+      ],
+      "prompt": "Final candidate of the round. Invite Tom to an interview?",
+      "options": [
+        "Reject",
+        "Invite"
+      ],
+      "answer": 0,
+      "concepts": [
+        3,
+        6
+      ],
+      "takeaway": "No target role, no proof, no numbers and the wrong company: that's a reject in 7 seconds."
+    },
+    {
+      "id": "cv-rewrite-bullet",
+      "kind": "rewrite",
+      "docType": "cv",
+      "section": "Extracurricular",
+      "candidate": {
+        "name": "Noor El Amrani",
+        "applyingFor": "Junior Marketing Developer, Kestrel Labs"
+      },
+      "rows": [
+        {
+          "label": "Board member, study association Sticky · 2024",
+          "text": "Was responsible for the social media.",
+          "highlight": true
+        }
+      ],
+      "prompt": "Pick the best rewrite of the highlighted line.",
+      "options": [
+        "Was in charge of all social media accounts.",
+        "Grew the association's Instagram from 300 to 1,100 followers in one year.",
+        "Passionate about social media and content!",
+        "Did social media, posters and other stuff."
+      ],
+      "answer": 1,
+      "concepts": [
+        5,
+        6
+      ],
+      "takeaway": "Action verb + result + number: \"Grew … from 300 to 1,100\" beats any job title."
+    },
+    {
+      "id": "cl-red-flags",
+      "kind": "count",
+      "docType": "coverLetter",
+      "section": "Full letter",
+      "candidate": {
+        "name": "Kwame Mensah",
+        "applyingFor": "Junior Back-end Developer, Kestrel Labs"
+      },
+      "rows": [
+        {
+          "text": "Dear Ms de Wit,"
+        },
+        {
+          "text": "I am writting to apply for the Junior Developer role at Brightwell Insurance.",
+          "flag": true
+        },
+        {
+          "text": "At Studio Lanterfant I built a booking API used by 1,200 students."
+        },
+        {
+          "text": "I am a hard-working team player who is passionate about synergy.",
+          "flag": true
+        },
+        {
+          "text": "Kind regards, Kwame · partyking2003@hotmail.com",
+          "flag": true
+        }
+      ],
+      "prompt": "How many lines would make a recruiter frown?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answer": 2,
+      "concepts": [
+        15,
+        3
+      ],
+      "takeaway": "A typo, a copied company name, empty buzzwords and a party email: one is enough to lose the reader."
+    },
+    {
+      "id": "cv-order-sections",
+      "kind": "order",
+      "docType": "cv",
+      "section": "Order of sections",
+      "candidate": {
+        "name": "Yuna Park",
+        "applyingFor": "Junior Cloud Engineer, Rivet Systems"
+      },
+      "rows": [
+        {
+          "text": "Skills: AWS · Linux · Python · Terraform"
+        },
+        {
+          "text": "Contact details"
+        },
+        {
+          "text": "Education: BSc Computer Science, TU Delft · AWS Cloud Practitioner"
+        },
+        {
+          "text": "Profile: cloud student who automates deployments"
+        }
+      ],
+      "prompt": "Yuna has no work experience yet. Tap her sections in order, top first.",
+      "answer": 0,
+      "order": [
+        1,
+        3,
+        2,
+        0
+      ],
+      "concepts": [
+        16,
+        10
+      ],
+      "takeaway": "Contact, profile, then education: with little experience, your degree and certificates are your best proof."
+    },
+    {
+      "id": "cl-rewrite-closing",
+      "kind": "rewrite",
+      "docType": "coverLetter",
+      "section": "Closing",
+      "candidate": {
+        "name": "Mei Tanaka",
+        "applyingFor": "Junior Front-end Developer, Kestrel Labs"
+      },
+      "rows": [
+        {
+          "text": "…so that's why I think I would fit in your team."
+        },
+        {
+          "text": "Hope to hear from you.",
+          "highlight": true
+        }
+      ],
+      "prompt": "Pick the strongest closing line.",
+      "options": [
+        "I hope to hear from you soon.",
+        "I'd love to demo my booking widget in an interview; I'm free from 1 February.",
+        "Please call me back!!!",
+        "Thank you for reading this very long letter."
+      ],
+      "answer": 1,
+      "concepts": [
+        3
+      ],
+      "takeaway": "Close with a concrete next step: what you'll show them and when you can start."
+    },
+    {
+      "id": "app-verdict-final",
+      "kind": "verdict",
+      "docType": "application",
+      "section": "CV + cover letter",
+      "candidate": {
+        "name": "Yuna Park",
+        "applyingFor": "Junior Cloud Engineer, Rivet Systems"
+      },
+      "rows": [
+        {
+          "label": "Education",
+          "text": "BSc Computer Science, TU Delft · AWS Cloud Practitioner (2025)"
+        },
+        {
+          "label": "Project",
+          "text": "Automated deployments for a student app: releases went from 1 hour to 5 minutes."
+        },
+        {
+          "label": "Student job",
+          "text": "Weekend job, Jumbo: trained 4 new colleagues on the tills."
+        },
+        {
+          "label": "Cover letter",
+          "text": "Dear Mr Visser, Rivet's move to AWS is why I'm applying: I passed the AWS exam last year."
+        }
+      ],
+      "prompt": "Final candidate of the game. No IT job yet. Invite Yuna?",
+      "options": [
+        "Reject",
+        "Invite"
+      ],
+      "answer": 1,
+      "concepts": [
+        16,
+        11
+      ],
+      "takeaway": "No IT job yet, but education first, a measured project and a tailored letter: invite."
     }
   ]
 }

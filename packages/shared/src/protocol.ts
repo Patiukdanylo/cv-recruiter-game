@@ -6,6 +6,10 @@ export const EV = {
   hostCreate: 'host:create',
   hostResume: 'host:resume',
   hostStart: 'host:start',
+  /** Close the current round now (stragglers' open cards become time-outs). */
+  hostEndRound: 'host:endRound',
+  /** Start the next round from the break. */
+  hostNextRound: 'host:nextRound',
   hostEnd: 'host:end',
   playerJoin: 'player:join',
   playerResume: 'player:resume',
@@ -14,7 +18,8 @@ export const EV = {
   playerPowerUp: 'player:powerUp',
   playerResults: 'player:results',
   roomPlayers: 'room:players',
-  gameStarted: 'game:started',
+  roundStarted: 'round:started',
+  roundEnded: 'round:ended',
   roomRanking: 'room:ranking',
   gameEnded: 'game:ended',
   error: 'error',
@@ -31,11 +36,14 @@ export const schemas = {
   playerAnswer: z.object({
     cardId: z.string().max(80),
     choice: z.number().int().min(0).max(200).nullable(),
+    /** order cards: row indices in the order the player put them. */
+    order: z.array(z.number().int().min(0).max(9)).max(10).optional(),
   }),
   playerPowerUp: z.object({ type: z.enum(['plus5', 'fifty']) }),
 };
 
-export type RoomStatus = 'lobby' | 'live' | 'ended';
+/** lobby → round → break → round → … → ended */
+export type RoomStatus = 'lobby' | 'round' | 'break' | 'ended';
 export type PowerUps = { plus5: number; fifty: number };
 export type PowerUpType = 'plus5' | 'fifty';
 
@@ -43,10 +51,25 @@ export type AckOk<T> = { ok: true } & T;
 export type AckErr = { ok: false; error: string };
 export type Ack<T = object> = AckOk<T> | AckErr;
 
+export type RoundInfo = {
+  /** 0-based. */
+  round: number;
+  rounds: number;
+  title: string;
+  subtitle: string;
+  cardsInRound: number;
+};
+
 export type CardPayload = {
   card: PublicCard;
+  /** Index in the whole deck. */
   index: number;
   total: number;
+  /** Index inside the round (0..7). */
+  roundIndex: number;
+  round: number;
+  /** The last card of a round: double points. */
+  boss: boolean;
   timeLimitMs: number;
   /** Server-measured time left when this payload was sent. */
   msLeft: number;
@@ -60,6 +83,11 @@ export type AnswerResult = {
   choice: number | null;
   correct: boolean;
   correctChoice: number;
+  /** order cards: what the player sent and the right order. */
+  order?: number[];
+  correctOrder?: number[];
+  /** count cards: the flagged rows. */
+  flags?: number[];
   points: number;
   streak: number;
   score: number;
@@ -70,11 +98,15 @@ export type AnswerResult = {
   timedOut: boolean;
   /** tapWord only: the corrected word. */
   fix?: string;
+  /** Last card of the round. */
+  roundLast: boolean;
+  /** Last card of the game. */
   last: boolean;
 };
 
 export type ResultRow = {
   cardId: string;
+  round: number;
   concepts: number[];
   conceptName: string;
   takeaway: string;
@@ -83,7 +115,7 @@ export type ResultRow = {
   points: number;
 };
 
-export type LeaderRow = { name: string; score: number; isMe: boolean; rank: number };
+export type LeaderRow = { name: string; score: number; isMe: boolean; rank: number; delta?: number };
 
 export type Results = {
   score: number;
@@ -98,11 +130,61 @@ export type Results = {
   /** Set when the player is not in the top 5. */
   me?: LeaderRow;
   talk: string;
+  /** Fastest correct answer in ms, if any. */
+  fastestMs?: number;
 };
 
 export type RankingEntry = { name: string; score: number };
-export type Ranking = { top5: RankingEntry[]; finished: number; playerCount: number };
+export type Ranking = {
+  top5: RankingEntry[];
+  /** Players done with the current round. */
+  finished: number;
+  playerCount: number;
+  round: number;
+};
 export type RoomPlayers = { count: number; names: string[] };
+
+/** A player's view of the break between rounds (also shown while waiting for others). */
+export type RoundSummary = {
+  round: number;
+  rounds: number;
+  title: string;
+  roundScore: number;
+  roundCorrect: number;
+  roundTotal: number;
+  score: number;
+  rank: number;
+  /** Positive = climbed this many places this round. */
+  delta: number;
+  playerCount: number;
+  top5: LeaderRow[];
+  me?: LeaderRow;
+  nextTitle?: string;
+};
+
+export type HardestCard = {
+  cardId: string;
+  candidate: string;
+  prompt: string;
+  conceptName: string;
+  takeaway: string;
+  pctCorrect: number;
+};
+
+/** The projector's view of the break. */
+export type HostRoundBoard = {
+  round: number;
+  rounds: number;
+  title: string;
+  nextTitle?: string;
+  leaders: (RankingEntry & { rank: number; delta: number })[];
+  /** % of answers in this round that were right. */
+  accuracy: number;
+  hardest?: HardestCard;
+  /** The player who climbed most this round. */
+  climber?: { name: string; delta: number };
+  playerCount: number;
+};
 
 export type MostMissed = { concept: number; name: string; pctCorrect: number };
 export type HostFinal = {
@@ -110,6 +192,8 @@ export type HostFinal = {
   mostMissed: MostMissed[];
   talk: string;
   playerCount: number;
+  accuracy: number;
+  answers: number;
 };
 
 export type PlayerState = {
@@ -117,9 +201,10 @@ export type PlayerState = {
   name: string;
   playerCount: number;
   total: number;
+  roundInfo?: RoundInfo;
   score: number;
   streak: number;
-  /** One entry per answered card: correct or not. */
+  /** One entry per played card: correct or not. */
   history: boolean[];
   powerUps: PowerUps;
   ranking: Ranking;
@@ -128,6 +213,8 @@ export type PlayerState = {
   /** The card just answered, waiting for "Next candidate". */
   lastCard?: CardPayload;
   lastResult?: AnswerResult;
+  /** Done with this round (waiting for others, or in the break). */
+  summary?: RoundSummary;
   results?: Results;
 };
 
@@ -139,11 +226,15 @@ export type HostState = {
   players: RoomPlayers;
   ranking: Ranking;
   total: number;
+  roundInfo?: RoundInfo;
+  roundStartedAt?: number;
   startedAt?: number;
   serverNow: number;
+  board?: HostRoundBoard;
   final?: HostFinal;
 };
 
 export type JoinAck = { playerId: string; token: string; status: RoomStatus; playerCount: number };
-export type NextCardAck = CardPayload | { done: true };
+/** waiting: this round is done for you; the summary arrives with round:ended. */
+export type NextCardAck = CardPayload | { done: true } | { waiting: true; summary: RoundSummary };
 export type PowerUpAck = { extraMs?: number; removed?: number[]; powerUps: PowerUps };

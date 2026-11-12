@@ -67,10 +67,19 @@ export function requireRoom(ctx: Ctx, code: string): Room {
   return room;
 }
 
+/** Player list to the host (names) and count to players, batched during a join burst. */
 export function sendPlayers(ctx: Ctx, room: Room) {
-  const players = ctx.game.roomPlayers(room);
-  ctx.io.to(hostChannel(room.code)).emit(EV.roomPlayers, players);
-  ctx.io.to(roomChannel(room.code)).emit(EV.roomPlayers, { count: players.count, names: [] });
+  const emit = () => {
+    room.playersBroadcast.timer = undefined;
+    room.playersBroadcast.lastSentAt = Date.now();
+    const players = ctx.game.roomPlayers(room);
+    ctx.io.to(hostChannel(room.code)).emit(EV.roomPlayers, players);
+    ctx.io.to(roomChannel(room.code)).emit(EV.roomPlayers, { count: players.count, names: [] });
+  };
+  if (room.playersBroadcast.timer) return;
+  const wait = LIMITS.playersIntervalMs - (Date.now() - room.playersBroadcast.lastSentAt);
+  if (wait <= 0) emit();
+  else room.playersBroadcast.timer = setTimeout(emit, wait);
 }
 
 /** Ranking broadcast to players and host, at most once per second per room. */
@@ -91,13 +100,41 @@ export function sendRanking(ctx: Ctx, room: Room, force = false) {
   else room.ranking.timer = setTimeout(emit, wait);
 }
 
-export function endGame(ctx: Ctx, room: Room) {
-  if (room.status === 'ended') return;
-  ctx.game.end(room, ctx.now());
+function emitGameEnded(ctx: Ctx, room: Room) {
   for (const p of room.players.values()) {
     if (p.socketId) ctx.io.to(p.socketId).emit(EV.gameEnded, { results: ctx.game.results(room, p) });
   }
   ctx.io.to(hostChannel(room.code)).emit(EV.gameEnded, ctx.game.hostFinal(room));
+  sendRanking(ctx, room, true);
+}
+
+/** The host ends the whole game now. */
+export function endGame(ctx: Ctx, room: Room) {
+  if (room.status === 'ended') return;
+  ctx.game.end(room, ctx.now());
+  emitGameEnded(ctx, room);
+}
+
+/** Closes the current round: a summary to each player and the board to the host, or the final after round 3. */
+export function finishRound(ctx: Ctx, room: Room) {
+  if (room.status !== 'round') return;
+  const over = ctx.game.closeRound(room, ctx.now());
+  if (over) return emitGameEnded(ctx, room);
+  for (const p of room.players.values()) {
+    if (p.socketId) ctx.io.to(p.socketId).emit(EV.roundEnded, { summary: ctx.game.summary(room, p) });
+  }
+  ctx.io.to(hostChannel(room.code)).emit(EV.roundEnded, { board: ctx.game.board(room), state: hostState(ctx, room) });
+  sendRanking(ctx, room, true);
+}
+
+/** Ends the round as soon as nobody is still playing it. */
+export function maybeFinishRound(ctx: Ctx, room: Room) {
+  if (ctx.game.allRoundDone(room, ctx.now())) finishRound(ctx, room);
+}
+
+export function announceRound(ctx: Ctx, room: Room) {
+  const payload = { roundInfo: ctx.game.roundInfo(room.round), startedAt: room.roundStartedAt };
+  ctx.io.to(roomChannel(room.code)).to(hostChannel(room.code)).emit(EV.roundStarted, payload);
   sendRanking(ctx, room, true);
 }
 
@@ -110,8 +147,11 @@ export function hostState(ctx: Ctx, room: Room): HostState {
     players: ctx.game.roomPlayers(room),
     ranking: ctx.game.ranking(room),
     total: room.deck.length,
+    roundInfo: room.status === 'lobby' ? undefined : ctx.game.roundInfo(room.round),
+    roundStartedAt: room.roundStartedAt,
     startedAt: room.startedAt,
     serverNow: ctx.now(),
+    board: room.status === 'break' ? ctx.game.board(room) : undefined,
     final: room.status === 'ended' ? ctx.game.hostFinal(room) : undefined,
   };
 }

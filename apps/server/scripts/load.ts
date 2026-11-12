@@ -1,5 +1,5 @@
 /**
- * Load test: 1 host + N players play a full game against a running server.
+ * Load test: 1 host + N players play all 3 rounds against a running server.
  * Usage: pnpm load [url] [players]  (runs apps/server/scripts/load.ts)   (defaults: http://localhost:3001, 40)
  */
 import { io, type Socket } from 'socket.io-client';
@@ -41,17 +41,36 @@ async function main() {
     }),
   );
   const ended = new Promise<Any>((r) => host.once('game:ended', r));
+  // The host starts the next round 1 s after each break begins.
+  host.on('round:ended', async () => {
+    await sleep(1000);
+    await timed(host, 'host:nextRound', { code: room.code, hostToken: room.hostToken });
+  });
   await timed(host, 'host:start', { code: room.code, hostToken: room.hostToken });
 
   const t0 = performance.now();
   await Promise.all(
     players.map(async (s) => {
+      let round = 0;
+      let over = false;
+      s.on('round:started', (e: Any) => (round = e.roundInfo.round));
+      s.once('game:ended', () => (over = true));
+      let played = -1;
       for (;;) {
         await sleep(300 + Math.random() * 1500); // reading time
         const next = await timed(s, 'player:nextCard');
         if (next.done) break;
-        // Every card kind has at least 2 answers.
-        await timed(s, 'player:answer', { cardId: next.card.id, choice: Math.random() < 0.5 ? 0 : 1 });
+        if (next.waiting) {
+          played = next.summary.round;
+          while (round <= played && !over) await sleep(100);
+          continue;
+        }
+        const n = next.card.rows.length;
+        const answer =
+          next.card.kind === 'order'
+            ? { choice: null, order: Array.from({ length: n }, (_, i) => i).sort(() => Math.random() - 0.5) }
+            : { choice: Math.random() < 0.5 ? 0 : 1 };
+        await timed(s, 'player:answer', { cardId: next.card.id, ...answer });
       }
     }),
   );

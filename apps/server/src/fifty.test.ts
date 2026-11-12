@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { answerCount } from '@cv/shared';
+import { answerCount, fiftyAllowed } from '@cv/shared';
 import { loadContent } from './content';
 import { Game } from './game';
 import { RoomStore } from './rooms';
 
 describe('50/50', () => {
   const content = loadContent();
-  const eligible = content.cards.filter(
-    (c) => (c.kind === 'choice' && answerCount(c) >= 3) || c.kind === 'tapLine',
-  );
+  const eligible = content.cards.filter(fiftyAllowed);
 
   it('never removes the correct answer and leaves exactly 2', () => {
     expect(eligible.length).toBeGreaterThan(0);
@@ -19,7 +17,7 @@ describe('50/50', () => {
       for (const card of eligible) {
         const store = new RoomStore(() => 0);
         const room = store.create([card.id])!;
-        room.status = 'live';
+        room.status = 'round';
         const player = store.addPlayer(room, 'Mila');
         game.nextCard(room, player, 0);
         const { removed } = game.powerUp(room, player, 'fifty', 0);
@@ -29,12 +27,14 @@ describe('50/50', () => {
     }
   });
 
-  it('is refused on verdict and tapWord cards', () => {
+  it('is refused on verdict, tapWord, compare and order cards', () => {
     const game = new Game(content);
-    for (const card of content.cards.filter((c) => c.kind === 'verdict' || c.kind === 'tapWord')) {
+    const refused = content.cards.filter((c) => !fiftyAllowed(c));
+    for (const kind of ['verdict', 'tapWord', 'compare', 'order']) expect(refused.map((c) => c.kind)).toContain(kind);
+    for (const card of refused) {
       const store = new RoomStore(() => 0);
       const room = store.create([card.id])!;
-      room.status = 'live';
+      room.status = 'round';
       const player = store.addPlayer(room, 'Mila');
       game.nextCard(room, player, 0);
       expect(() => game.powerUp(room, player, 'fifty', 0)).toThrow(/50\/50/);

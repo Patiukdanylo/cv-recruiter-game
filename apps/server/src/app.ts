@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import compression from 'compression';
 import express from 'express';
 import { Server } from 'socket.io';
 import { LIMITS, type CardFile } from '@cv/shared';
@@ -28,6 +29,8 @@ export function createApp({
   rateLimit = LIMITS.eventsPerSecond,
 }: AppOptions) {
   const app = express();
+  app.disable('x-powered-by');
+  app.use(compression());
   const httpServer = createServer(app);
   const io = new Server(httpServer, { serveClient: false });
   const store = new RoomStore(now);
@@ -43,9 +46,14 @@ export function createApp({
   });
 
   if (process.env.NODE_ENV === 'production' && existsSync(webDist)) {
+    // Hashed bundles never change; index.html must always be fresh.
+    app.use('/assets', express.static(`${webDist}/assets`, { immutable: true, maxAge: '1y' }));
     app.use(express.static(webDist, { index: false, maxAge: '1h' }));
     // Client routes (/, /play, /host) fall back to the SPA.
-    app.get('*', (_req, res) => res.sendFile('index.html', { root: webDist }));
+    app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile('index.html', { root: webDist });
+    });
   }
 
   const close = () => {

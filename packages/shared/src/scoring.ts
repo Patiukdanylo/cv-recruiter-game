@@ -7,6 +7,8 @@ export type ScoreInput = {
   /** Streak before this answer. */
   streakBefore: number;
   boss: boolean;
+  /** The card's time limit (cards differ by kind). */
+  limitMs?: number;
 };
 
 export type ScoreOutput = { points: number; streak: number };
@@ -17,15 +19,15 @@ export function streakBonus(streak: number): number {
 }
 
 /** Up to 50 points for speed. Time bought with +5 s never pushes it past the maximum. */
-export function speedBonus(msLeft: number): number {
-  const ms = Math.min(Math.max(msLeft, 0), TIME_PER_CARD_MS);
-  return Math.round((POINTS.speed * ms) / TIME_PER_CARD_MS);
+export function speedBonus(msLeft: number, limitMs: number = TIME_PER_CARD_MS): number {
+  const ms = Math.min(Math.max(msLeft, 0), limitMs);
+  return Math.round((POINTS.speed * ms) / limitMs);
 }
 
 /** Correct: 100 + speed + streak bonus (boss ×2). Wrong or time-out: 0 points, streak back to 0. */
-export function scoreAnswer({ correct, msLeft, streakBefore, boss }: ScoreInput): ScoreOutput {
+export function scoreAnswer({ correct, msLeft, streakBefore, boss, limitMs }: ScoreInput): ScoreOutput {
   if (!correct) return { points: 0, streak: 0 };
   const streak = streakBefore + 1;
-  const points = POINTS.base + speedBonus(msLeft) + streakBonus(streak);
+  const points = POINTS.base + speedBonus(msLeft, limitMs) + streakBonus(streak);
   return { points: boss ? points * POINTS.bossMultiplier : points, streak };
 }

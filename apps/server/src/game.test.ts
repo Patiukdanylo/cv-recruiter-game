@@ -27,47 +27,122 @@ describe('game over sockets', () => {
     expect(await res.json()).toMatchObject({ ok: true });
   });
 
-  it('plays a full game for 2 players', async () => {
+  it('plays 3 rounds for 2 players with a break board between them', async () => {
     const { host, room, players } = await lobbyWith(['Mila', 'Daan']);
     expect(room.joinUrl).toBe(`http://class.test/?code=${room.code}`);
     const [mila, daan] = players;
 
-    const started = waitFor(mila!.s, 'game:started');
+    const started = waitFor<{ roundInfo: { round: number; title: string } }>(mila!.s, 'round:started');
     expect((await env.call(host, 'host:start', room)).ok).toBe(true);
-    expect(await started).toEqual({ total: 12 });
+    expect((await started).roundInfo).toMatchObject({ round: 0, title: 'First screening' });
 
-    const hostEnded = waitFor<{ podium: { name: string }[]; mostMissed: unknown[] }>(host, 'game:ended');
+    const hostEnded = waitFor<{ podium: { name: string }[]; mostMissed: unknown[]; accuracy: number }>(host, 'game:ended');
     const milaEnded = waitFor<{ results: { rank: number } }>(mila!.s, 'game:ended');
 
-    for (let i = 0; i < 12; i++) {
-      for (const [p, right] of [
-        [mila!, true],
-        [daan!, i % 2 === 0],
-      ] as const) {
-        const next = await env.call(p.s, 'player:nextCard');
-        expect(next.ok).toBe(true);
-        expect(next.index).toBe(i);
-        expect(next.card).not.toHaveProperty('answer');
-        expect(next.card).not.toHaveProperty('takeaway');
-        const correctChoice = env.answerOf(next.card.id);
-        const choice = right ? correctChoice : correctChoice === 0 ? 1 : 0;
-        env.clock.t += 2000;
-        const res = await env.call(p.s, 'player:answer', { cardId: next.card.id, choice });
-        expect(res.ok).toBe(true);
-        expect(res.result.correct).toBe(right);
-        expect(res.result.correctChoice).toBe(correctChoice);
+    for (let r = 0; r < 3; r++) {
+      const hostBreak = waitFor<{ board: { round: number; leaders: { name: string }[]; hardest?: unknown } }>(
+        host,
+        'round:ended',
+      );
+      const milaBreak = waitFor<{ summary: { round: number; roundCorrect: number; rank: number } }>(
+        mila!.s,
+        'round:ended',
+      );
+      for (let i = r * 8; i < r * 8 + 8; i++) {
+        for (const [p, right] of [
+          [mila!, true],
+          [daan!, i % 2 === 0],
+        ] as const) {
+          const next = await env.call(p.s, 'player:nextCard');
+          expect(next.ok).toBe(true);
+          expect(next.index).toBe(i);
+          expect(next.round).toBe(r);
+          expect(next.roundIndex).toBe(i - r * 8);
+          expect(next.boss).toBe(i % 8 === 7);
+          expect(next.card).not.toHaveProperty('answer');
+          expect(next.card).not.toHaveProperty('order');
+          expect(JSON.stringify(next.card)).not.toContain('"flag"');
+          env.clock.t += 2000;
+          const res = await env.call(p.s, 'player:answer', env.answerFor(next.card.id, right));
+          expect(res.ok).toBe(true);
+          expect(res.result.correct).toBe(right);
+          expect(res.result.roundLast).toBe(i % 8 === 7);
+        }
+        // Mila waits for Daan at the end of the round.
+        if (i % 8 === 7 && r < 2) {
+          const wait = await env.call(mila!.s, 'player:nextCard');
+          expect(wait).toMatchObject({ ok: true, waiting: true });
+        }
+      }
+      if (r < 2) {
+        const board = (await hostBreak).board;
+        expect(board.round).toBe(r);
+        expect(board.leaders.map((l) => l.name)).toEqual(['Mila', 'Daan']);
+        expect(board.hardest).toBeDefined();
+        expect((await milaBreak).summary).toMatchObject({ round: r, roundCorrect: 8, rank: 1 });
+        expect((await env.call(mila!.s, 'player:nextCard')).waiting).toBe(true);
+        expect((await env.call(host, 'host:nextRound', room)).status).toBe('round');
       }
     }
 
+    const final = await hostEnded;
     expect((await env.call(mila!.s, 'player:nextCard')).done).toBe(true);
     const results = await env.call(mila!.s, 'player:results');
-    expect(results.results).toMatchObject({ correctCount: 12, total: 12, rank: 1, playerCount: 2 });
+    expect(results.results).toMatchObject({ correctCount: 24, total: 24, rank: 1, playerCount: 2 });
     expect(results.results.missedConcepts).toEqual([]);
 
-    const final = await hostEnded;
     expect(final.podium.map((p) => p.name)).toEqual(['Mila', 'Daan']);
     expect(final.mostMissed).toHaveLength(3);
+    expect(final.accuracy).toBe(75);
     expect((await milaEnded).results.rank).toBe(1);
+  });
+
+  it('host:endRound skips unplayed cards and the next round starts at its first card', async () => {
+    const { host, room, players } = await lobbyWith(['Mila']);
+    await env.call(host, 'host:start', room);
+    const p = players[0]!;
+    const first = await env.call(p.s, 'player:nextCard');
+    await env.call(p.s, 'player:answer', env.answerFor(first.card.id));
+    await env.call(p.s, 'player:nextCard');
+    const ended = waitFor<{ summary: { roundCorrect: number } }>(p.s, 'round:ended');
+    expect((await env.call(host, 'host:endRound', room)).status).toBe('break');
+    expect((await ended).summary.roundCorrect).toBe(1);
+    expect((await env.call(host, 'host:nextRound', room)).roundInfo.round).toBe(1);
+    const next = await env.call(p.s, 'player:nextCard');
+    expect(next).toMatchObject({ index: 8, round: 1, roundIndex: 0 });
+    const state = await env.call(p.s, 'player:resume', { code: room.code, token: p.token });
+    expect(state.history).toEqual([true, false]);
+  });
+
+  it('a late joiner starts at the current round', async () => {
+    const { host, room, players } = await lobbyWith(['Mila']);
+    await env.call(host, 'host:start', room);
+    await env.call(host, 'host:endRound', room);
+    await env.call(host, 'host:nextRound', room);
+    const late = await env.client();
+    expect((await env.call(late, 'player:join', { code: room.code, name: 'Sam' })).status).toBe('round');
+    expect(await env.call(late, 'player:nextCard')).toMatchObject({ index: 8, round: 1 });
+    expect(players).toHaveLength(1);
+  });
+
+  it('orders: right only when the whole order matches', async () => {
+    const { host, room, players } = await lobbyWith(['Mila']);
+    await env.call(host, 'host:start', room);
+    const p = players[0]!;
+    for (;;) {
+      const next = await env.call(p.s, 'player:nextCard');
+      if (next.card.kind !== 'order') {
+        await env.call(p.s, 'player:answer', env.answerFor(next.card.id));
+        continue;
+      }
+      expect((await env.call(p.s, 'player:answer', { cardId: next.card.id, choice: null, order: [0, 0, 1, 2] })).error).toBe(
+        'Put every item in order first.',
+      );
+      const res = await env.call(p.s, 'player:answer', env.answerFor(next.card.id, false));
+      expect(res.result).toMatchObject({ correct: false, timedOut: false });
+      expect(res.result.correctOrder).toHaveLength(next.card.rows.length);
+      break;
+    }
   });
 
   it('counts a late answer as a time-out', async () => {
@@ -179,7 +254,7 @@ describe('game over sockets', () => {
     const { results } = await ended;
     expect(results.correctCount).toBe(1);
     expect(results.rows.filter((r) => r.answered)).toHaveLength(1);
-    expect(results.rows).toHaveLength(12);
+    expect(results.rows).toHaveLength(24);
   });
 
   it('answers "done" (not an error) to a next-card call after the game ended', async () => {

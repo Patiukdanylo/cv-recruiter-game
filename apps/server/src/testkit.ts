@@ -31,13 +31,24 @@ export async function startTestServer() {
     return card.answer;
   };
 
+  /** The payload of a right (or wrong) answer to a card, for any card kind. */
+  const answerFor = (cardId: string, right = true) => {
+    const card = content.cards.find((c) => c.id === cardId)!;
+    if (card.kind === 'order') {
+      const order = [...card.order!];
+      if (!right) order.reverse();
+      return { cardId, choice: null, order };
+    }
+    return { cardId, choice: right ? card.answer : card.answer === 0 ? 1 : 0 };
+  };
+
   const stop = () => {
     sockets.forEach((s) => s.disconnect());
     server.close();
     server.httpServer.close();
   };
 
-  return { url, clock, content, client, call, answerOf, stop, server };
+  return { url, clock, content, client, call, answerOf, answerFor, stop, server };
 }
 
 export function waitFor<T>(s: Socket, event: string): Promise<T> {

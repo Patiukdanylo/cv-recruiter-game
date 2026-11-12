@@ -40,3 +40,10 @@ describe('scoreAnswer', () => {
     expect(speedBonus(-200)).toBe(0);
   });
 });
+
+describe('speed bonus with longer cards', () => {
+  it('scales to the card time limit', () => {
+    expect(speedBonus(15_000, 30_000)).toBe(25);
+    expect(speedBonus(30_000, 30_000)).toBe(50);
+  });
+});

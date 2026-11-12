@@ -5,7 +5,11 @@ export type Clock = () => number;
 
 export type Answer = {
   cardId: string;
+  round: number;
   choice: number | null;
+  order?: number[];
+  /** Not played: the round closed before the player got to this card. */
+  skipped?: boolean;
   correct: boolean;
   points: number;
   msTaken: number;
@@ -20,6 +24,7 @@ export type Player = {
   name: string;
   socketId?: string;
   connected: boolean;
+  disconnectedAt?: number;
   /** Next card to play (0..deck.length). */
   cardIndex: number;
   current?: Current;
@@ -39,12 +44,18 @@ export type Room = {
   hostToken: string;
   status: RoomStatus;
   deck: string[];
+  /** Current round (0-based); meaningful once the game has started. */
+  round: number;
+  roundStartedAt?: number;
+  /** Ranks at the start of the current round, for "▲ 3" on the leaderboard. */
+  roundRanks: Map<string, number>;
   createdAt: number;
   lastEventAt: number;
   startedAt?: number;
   endedAt?: number;
   players: Map<string, Player>;
   ranking: { timer?: ReturnType<typeof setTimeout>; lastSentAt: number };
+  playersBroadcast: { timer?: ReturnType<typeof setTimeout>; lastSentAt: number };
 };
 
 const makeCode = customAlphabet(CODE_ALPHABET, CODE_LENGTH);
@@ -70,10 +81,13 @@ export class RoomStore {
       hostToken: nanoid(24),
       status: 'lobby',
       deck: [...deck],
+      round: 0,
+      roundRanks: new Map(),
       createdAt: t,
       lastEventAt: t,
       players: new Map(),
       ranking: { lastSentAt: 0 },
+      playersBroadcast: { lastSentAt: 0 },
     };
     this.rooms.set(code, room);
     return room;
@@ -115,6 +129,7 @@ export class RoomStore {
     for (const [code, room] of this.rooms) {
       if (t - room.createdAt > LIMITS.roomMaxAgeMs || t - room.lastEventAt > LIMITS.roomIdleMs) {
         clearTimeout(room.ranking.timer);
+        clearTimeout(room.playersBroadcast.timer);
         this.rooms.delete(code);
       }
     }
@@ -127,6 +142,9 @@ export class RoomStore {
 
   stop() {
     clearInterval(this.sweeper);
-    for (const room of this.rooms.values()) clearTimeout(room.ranking.timer);
+    for (const room of this.rooms.values()) {
+      clearTimeout(room.ranking.timer);
+      clearTimeout(room.playersBroadcast.timer);
+    }
   }
 }

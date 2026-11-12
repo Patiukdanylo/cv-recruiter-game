@@ -1,9 +1,9 @@
 import { EV, LIMITS, schemas } from '@cv/shared';
-import { GameError } from '../game';
+import { GameError, STRAGGLER_GRACE_MS } from '../game';
 import { checkName } from '../names';
 import type { Player, Room } from '../rooms';
 import {
-  endGame,
+  maybeFinishRound,
   on,
   requireRoom,
   roomChannel,
@@ -17,6 +17,7 @@ export function registerPlayer(ctx: Ctx, socket: GameSocket) {
   const attach = (room: Room, player: Player) => {
     player.socketId = socket.id;
     player.connected = true;
+    player.disconnectedAt = undefined;
     socket.data = { role: 'player', code: room.code, playerId: player.id };
     void socket.join(roomChannel(room.code));
   };
@@ -42,9 +43,10 @@ export function registerPlayer(ctx: Ctx, socket: GameSocket) {
     if (taken) throw new GameError('That name is taken in this room. Add your last initial.');
 
     const player = ctx.store.addPlayer(room, checked.name);
+    ctx.game.placeLateJoiner(room, player);
     attach(room, player);
     sendPlayers(ctx, room);
-    if (room.status === 'live') sendRanking(ctx, room);
+    if (room.status !== 'lobby') sendRanking(ctx, room);
     return {
       playerId: player.id,
       token: player.token,
@@ -65,17 +67,17 @@ export function registerPlayer(ctx: Ctx, socket: GameSocket) {
   on(ctx, socket, EV.playerNextCard, schemas.empty, () => {
     const { room, player } = me();
     const next = ctx.game.nextCard(room, player, ctx.now());
+    // An auto-closed time-out may have been this player's last card of the round.
+    if ('waiting' in next) maybeFinishRound(ctx, room);
     return next;
   });
 
-  on(ctx, socket, EV.playerAnswer, schemas.playerAnswer, ({ cardId, choice }) => {
+  on(ctx, socket, EV.playerAnswer, schemas.playerAnswer, ({ cardId, choice, order }) => {
     const { room, player } = me();
-    const result = ctx.game.answer(room, player, cardId, choice, ctx.now());
+    const result = ctx.game.answer(room, player, cardId, choice, order, ctx.now());
     sendRanking(ctx, room);
-    if (result.last && ctx.game.allFinished(room)) {
-      // Let the last player see their feedback before the results arrive.
-      setTimeout(() => endGame(ctx, room), 0);
-    }
+    // After the ack, so the last player sees their feedback before the summary arrives.
+    if (result.roundLast) setTimeout(() => maybeFinishRound(ctx, room), 0);
     return { result };
   });
 
@@ -94,6 +96,11 @@ export function registerPlayer(ctx: Ctx, socket: GameSocket) {
   socket.on('disconnect', () => {
     const { code, playerId } = socket.data;
     const player = playerId && code ? ctx.store.get(code)?.players.get(playerId) : undefined;
-    if (player && player.socketId === socket.id) player.connected = false;
+    if (!player || player.socketId !== socket.id) return;
+    player.connected = false;
+    player.disconnectedAt = ctx.now();
+    const room = ctx.store.get(code!)!;
+    // A player who left for good shouldn't hold up the round.
+    setTimeout(() => maybeFinishRound(ctx, room), STRAGGLER_GRACE_MS + 100).unref?.();
   });
 }

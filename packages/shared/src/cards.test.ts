@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseCardFile } from './cards';
-import { DECK_SIZE } from './config';
+import { deckOf, parseCardFile, toPublicCard } from './cards';
+import { CARDS_PER_ROUND, DECK_SIZE, ROUNDS } from './config';
 
 const cardsPath = fileURLToPath(new URL('../../../docs/content/cards.json', import.meta.url));
 const raw = () => JSON.parse(readFileSync(cardsPath, 'utf8'));
@@ -12,12 +12,26 @@ describe('cards.json', () => {
     expect(() => parseCardFile(raw())).not.toThrow();
   });
 
-  it('has a full default deck of existing cards ending with a verdict card', () => {
+  it(`has ${ROUNDS} rounds of ${CARDS_PER_ROUND}, each ending with a verdict card`, () => {
     const file = parseCardFile(raw());
     const byId = new Map(file.cards.map((c) => [c.id, c]));
-    expect(file.defaultDeck).toHaveLength(DECK_SIZE);
-    expect(file.defaultDeck.every((id) => byId.has(id))).toBe(true);
-    expect(byId.get(file.defaultDeck.at(-1)!)?.kind).toBe('verdict');
+    expect(deckOf(file)).toHaveLength(DECK_SIZE);
+    for (const r of file.rounds) expect(byId.get(r.cards.at(-1)!)?.kind).toBe('verdict');
+  });
+
+  it('covers all 16 concepts and every card kind', () => {
+    const file = parseCardFile(raw());
+    const byId = new Map(file.cards.map((c) => [c.id, c]));
+    const deck = deckOf(file).map((id) => byId.get(id)!);
+    expect(new Set(deck.flatMap((c) => c.concepts)).size).toBe(16);
+    expect(new Set(deck.map((c) => c.kind)).size).toBe(8);
+  });
+
+  it('never leaks answers, order, flags or fixes to players', () => {
+    for (const card of parseCardFile(raw()).cards) {
+      const json = JSON.stringify(toPublicCard(card));
+      expect(json).not.toMatch(/"(answer|order|flag|fix|takeaway)":/);
+    }
   });
 
   it('rejects an answer out of range', () => {
@@ -26,9 +40,23 @@ describe('cards.json', () => {
     expect(() => parseCardFile(file)).toThrow(/out of range/);
   });
 
-  it('rejects a deck with an unknown card', () => {
+  it('rejects a round with an unknown card', () => {
     const file = raw();
-    file.defaultDeck[0] = 'cv-does-not-exist';
+    file.rounds[0].cards[0] = 'cv-does-not-exist';
     expect(() => parseCardFile(file)).toThrow(/unknown card/);
+  });
+
+  it('checks that a count card answer matches its flags', () => {
+    const file = raw();
+    const card = file.cards.find((c: { kind: string }) => c.kind === 'count');
+    card.answer = 0;
+    expect(() => parseCardFile(file)).toThrow(/flags/);
+  });
+
+  it('checks that an order card lists every row once', () => {
+    const file = raw();
+    const card = file.cards.find((c: { kind: string }) => c.kind === 'order');
+    card.order = [0, 0, 1, 2];
+    expect(() => parseCardFile(file)).toThrow(/every row index/);
   });
 });
