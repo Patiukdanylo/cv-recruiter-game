@@ -20,9 +20,18 @@ export class FpsProbe {
     private readonly done: (fps: number) => void,
   ) {}
   private t0 = performance.now();
+  private last = 0;
   private finished = false;
   tick(now: number) {
+    const gap = now - this.last;
+    this.last = now;
     if (this.finished || now - this.t0 < this.warmupMs) return;
+    // A long gap means the browser throttled us (tab in background, window covered): restart the window.
+    if (gap > 250) {
+      this.frames = 0;
+      this.start = 0;
+      return;
+    }
     if (!this.start) this.start = now;
     this.frames++;
     if (now - this.start >= this.windowMs) {
@@ -34,6 +43,7 @@ export class FpsProbe {
     this.frames = 0;
     this.start = 0;
     this.t0 = performance.now();
+    this.last = 0;
     this.finished = false;
   }
 }

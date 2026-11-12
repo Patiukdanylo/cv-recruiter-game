@@ -93,13 +93,14 @@ export default function Scene3D() {
     };
     window.addEventListener('pointermove', onMove, { passive: true });
 
-    // Too slow → drop a tier (this effect reruns); already lowest → CSS fallback.
+    // Too slow → drop a tier (this effect reruns); already lowest and still very slow → CSS fallback.
+    // Only counts while the page is visible and focused, so a throttled background tab can't switch 3D off.
     const probe = new FpsProbe(2000, 3000, (fps) => {
       console.info(`[3d] tier=${tier} fps=${fps.toFixed(0)} calls=${renderer.info.render.calls}`);
-      if (fps >= 30) return;
+      if (fps >= 30 || document.hidden || !document.hasFocus()) return;
       const next = lowerTier(tier);
       if (next) useUi.getState().set({ tier: next });
-      else if (fps < 20) useUi.getState().set({ room3d: 'off' });
+      else if (fps < 12) useUi.getState().set({ room3d: 'off' });
     });
 
     const drift = reducedMotion() ? 0 : 1;
