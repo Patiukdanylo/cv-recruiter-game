@@ -1,0 +1,22 @@
+@import './tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  /* CSS fallback behind the UI when the 3D room is off or fails (from reference/prototype.html). */
+  background: linear-gradient(180deg, #a9cdf5 0%, #e6eef7 60%, #d9d2c7 100%);
+  color: var(--text);
+  font-family: var(--ui);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}

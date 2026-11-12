@@ -1,0 +1,28 @@
+{
+  "name": "cv-recruiter",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @cv/server --filter @cv/web dev",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm -r --filter @cv/shared --filter @cv/web --filter @cv/server build",
+    "start": "pnpm --filter @cv/server start",
+    "e2e": "playwright test",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "@playwright/test": "^1.49.0",
+    "eslint": "^9.15.0",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "globals": "^15.12.0",
+    "prettier": "^3.3.3",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.15.0"
+  }
+}

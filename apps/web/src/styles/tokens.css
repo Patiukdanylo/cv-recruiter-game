@@ -1,0 +1,21 @@
+/* Design tokens from docs/02-design-system.md §2. Mirrored in tailwind.config.ts. */
+:root {
+  --text: #0f1626;
+  --muted: #566074;
+  --line: rgba(15, 22, 38, 0.1);
+  --glass: rgba(255, 255, 255, 0.76);
+  --paper: #ffffff;
+  --accent: #2d5bff;
+  --good: #0e9f6e;
+  --bad: #e5484d;
+  --hl: rgba(45, 91, 255, 0.14);
+  --good-tint: #e6f7f0;
+  --bad-tint: #fdecec;
+
+  --shadow-panel: 0 30px 80px -30px rgba(20, 35, 70, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-doc: 0 1px 0 rgba(15, 22, 38, 0.04), 0 14px 30px -18px rgba(15, 22, 38, 0.4);
+  --shadow-primary: 0 12px 24px -12px rgba(45, 91, 255, 0.8);
+
+  --ui: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
