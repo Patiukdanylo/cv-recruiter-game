@@ -42,9 +42,25 @@ export default function Scene3D() {
     void document.fonts?.ready.then(redrawWall);
     const unsubWall = useUi.subscribe((s, prev) => s.wall !== prev.wall && redrawWall());
 
+    const unsubFx = useUi.subscribe((s, prev) => {
+      if (s.flash && s.flash !== prev.flash) room.flash(s.flash.ok);
+      if (s.celebrate !== prev.celebrate && s.celebrate > 0 && !reducedMotion()) room.burst();
+    });
+    // A burst asked for just before this canvas existed (tier change, late mount).
+    const asked = useUi.getState().celebrate;
+    if (asked > 0 && asked > performance.now() - 4000 && !reducedMotion()) room.burst();
+
     const camera = new THREE.PerspectiveCamera(window.innerWidth <= 760 ? 62 : 46, 1, 0.05, 1200);
     const base = new THREE.Vector3(3.15, 1.62, 1.85);
     const target = new THREE.Vector3(-0.9, 1.05, -4.3);
+    // Wall-screen view: the screen sits left of centre so the host's side panel doesn't cover it.
+    const wallBase = new THREE.Vector3(-1.75, 1.66, -2.35);
+    const wallTarget = new THREE.Vector3(-4.93, 1.6, -3.95);
+    const camPos = new THREE.Vector3();
+    const camTarget = new THREE.Vector3();
+    let focusK = useUi.getState().focus === 'wall' ? 1 : 0;
+    let mood = useUi.getState().mood;
+    room.setMood(mood);
 
     // Shift the room so its focus stays visible next to (laptop) or above (phone) the glass panel.
     const size = () => {
@@ -113,12 +129,22 @@ export default function Scene3D() {
       t += dt;
       smx += (mx - smx) * 0.04;
       smy += (my - smy) * 0.04;
+      const ui = useUi.getState();
+      // Ease the camera between the table and the wall screen (smoothstep), and the light towards the round's mood.
+      const want = ui.focus === 'wall' ? 1 : 0;
+      focusK += Math.sign(want - focusK) * Math.min(Math.abs(want - focusK), dt * (drift ? 0.55 : 10));
+      const k = focusK * focusK * (3 - 2 * focusK);
+      mood += Math.sign(ui.mood - mood) * Math.min(Math.abs(ui.mood - mood), dt * (drift ? 0.25 : 10));
+      room.setMood(mood);
+      room.tick(dt * drift);
+      camPos.lerpVectors(base, wallBase, k);
+      camTarget.lerpVectors(target, wallTarget, k);
       camera.position.set(
-        base.x + Math.sin(t * 0.09) * 0.18 * drift - smx * 0.35 * drift,
-        base.y + Math.sin(t * 0.13) * 0.03 * drift + smy * 0.12 * drift,
-        base.z,
+        camPos.x + Math.sin(t * 0.09) * 0.18 * drift * (1 - k) - smx * 0.35 * drift,
+        camPos.y + Math.sin(t * 0.13) * 0.03 * drift + smy * 0.12 * drift,
+        camPos.z + smx * 0.2 * drift * k,
       );
-      camera.lookAt(target);
+      camera.lookAt(camTarget);
       renderer.render(room.scene, camera);
       probe.tick(now);
       if (!document.hidden) raf = requestAnimationFrame(frame);
@@ -149,6 +175,7 @@ export default function Scene3D() {
       ro.disconnect();
       mo.disconnect();
       unsubWall();
+      unsubFx();
       unsubPanel();
       room.dispose();
       renderer.dispose();

@@ -11,10 +11,25 @@ async function join(page: Page, code: string, name: string) {
 }
 
 /** Answer one card of any kind: order cards tap every item then lock in, others take the first option. */
-async function answerCard(page: Page) {
+const shot = new Set<string>();
+async function answerCard(page: Page, name: string) {
   const order = page.getByTestId('lock-order');
   const answer = page.locator('[data-testid=answer]:enabled').first();
   await expect(order.or(answer).first()).toBeVisible();
+  await page.waitForTimeout(150);
+  // One phone screenshot per new card kind (first player only).
+  if (name === 'Mila') {
+    for (const [kind, sel] of [
+      ['compare', '.paper-pick'],
+      ['order', '[data-testid=lock-order]'],
+      ['count', '.count-btn'],
+    ] as const) {
+      if (!shot.has(kind) && (await page.locator(sel).count()) > 0) {
+        shot.add(kind);
+        await page.screenshot({ path: `e2e/out/card-${kind}.png`, fullPage: true });
+      }
+    }
+  }
   if (await order.isVisible()) {
     const items = page.getByTestId('order-item');
     for (let k = 0; k < (await items.count()); k++) await items.nth(k).click();
@@ -25,8 +40,8 @@ async function answerCard(page: Page) {
   await page.getByTestId('next').click();
 }
 
-async function playRound(page: Page) {
-  for (let i = 0; i < PER_ROUND; i++) await answerCard(page);
+async function playRound(page: Page, name: string) {
+  for (let i = 0; i < PER_ROUND; i++) await answerCard(page, name);
 }
 
 test('host + 2 players play 3 rounds with breaks', async ({ browser }) => {
@@ -50,7 +65,7 @@ test('host + 2 players play 3 rounds with breaks', async ({ browser }) => {
   await expect(host.getByTestId('finished')).toHaveText('0 of 2 done');
 
   for (let r = 0; r < ROUNDS; r++) {
-    await Promise.all(players.map(playRound));
+    await Promise.all(players.map((p, k) => playRound(p, k === 0 ? 'Mila' : 'Jonas')));
     if (r === ROUNDS - 1) break;
     // Everyone done → the break: board on the projector, summary on phones.
     await expect(host.getByTestId('round-board')).toBeVisible({ timeout: 10_000 });

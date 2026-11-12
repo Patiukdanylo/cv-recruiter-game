@@ -20,13 +20,13 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   sky.width = 4;
   sky.height = 512;
   const g = sky.getContext('2d')!;
-  const gr = g.createLinearGradient(0, 0, 0, 512);
-  gr.addColorStop(0, '#5E9BE6');
-  gr.addColorStop(0.55, '#B9D5F3');
-  gr.addColorStop(0.75, '#EEF3F8');
-  gr.addColorStop(1, '#E2E6EA');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 4, 512);
+  const paintSky = (stops: THREE.Color[]) => {
+    const gr = g.createLinearGradient(0, 0, 0, 512);
+    [0, 0.55, 0.75, 1].forEach((at, i) => gr.addColorStop(at, `#${stops[i]!.getHexString()}`));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 4, 512);
+  };
+  paintSky(MOODS[0]!.sky.map((c) => new THREE.Color(c)));
   const skyTex = new THREE.CanvasTexture(sky);
   skyTex.colorSpace = THREE.SRGBColorSpace;
   scene.background = skyTex;
@@ -126,7 +126,11 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
     // Same random sequence at every tier; lower tiers just keep fewer blocks.
     if (i < q.city) blocks.push({ p: V(x, -90 + h / 2, z), s: V(w, h, d), r: new THREE.Euler(0, ry, 0), c: tones[i % 7] });
   }
-  inst(new THREE.BoxGeometry(1, 1, 1), M('#FFFFFF', 0.45, 0.25), blocks, false);
+  const cityMat = M('#FFFFFF', 0.45, 0.25);
+  cityMat.emissive = new THREE.Color('#FFC77A');
+  cityMat.emissiveMap = windowsTexture();
+  cityMat.emissiveIntensity = 0;
+  inst(new THREE.BoxGeometry(1, 1, 1), cityMat, blocks, false);
   const towers: [number, number, number, number][] = [
     [-38, -70, 190, 18],
     [24, -95, 230, 22],
@@ -136,7 +140,8 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   towers.forEach(([x, z, h, w]) => add(RB(w, h, w, 2, 2), tower, x, -90 + h / 2, z, { cast: false, recv: false }));
 
   // Daylight through the window
-  scene.add(new THREE.HemisphereLight('#EAF3FF', '#B9A88F', 0.6));
+  const hemi = new THREE.HemisphereLight('#EAF3FF', '#B9A88F', 0.6);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight('#FFF0DC', 3.4);
   sun.position.set(7, 5.2, -22);
   sun.target.position.set(-0.5, 0, -1.5);
@@ -222,9 +227,15 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   lid.rotation.x = -0.28;
   lap.add(lid);
   add(RB(0.34, 0.22, 0.01, 0.006), alu, 0, 0.11, 0, { parent: lid });
+  const screenMat = new THREE.MeshStandardMaterial({
+    color: '#1E2B48',
+    emissive: '#2D5BFF',
+    emissiveIntensity: 0.35,
+    roughness: 0.2,
+  });
   add(
     new THREE.PlaneGeometry(0.31, 0.19),
-    new THREE.MeshStandardMaterial({ color: '#1E2B48', emissive: '#2D5BFF', emissiveIntensity: 0.35, roughness: 0.2 }),
+    screenMat,
     0,
     0.11,
     0.0055,
@@ -306,6 +317,141 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   inst(leafGeo, M('#56784D', 0.75), leafA);
   inst(leafGeo, M('#466A40', 0.8), leafB);
 
+  // Clouds drifting over the city (sprites far behind the window).
+  const cloudTex = cloudTexture();
+  const cloudMat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.85, depthWrite: false, fog: false });
+  const clouds = Array.from({ length: 9 }, (_, i) => {
+    const c = new THREE.Sprite(cloudMat);
+    const w = 70 + rnd() * 90;
+    c.scale.set(w, w * 0.32, 1);
+    c.position.set(-260 + i * 65 + rnd() * 30, 30 + rnd() * 45, -330 - rnd() * 90);
+    scene.add(c);
+    return c;
+  });
+
+  // Confetti for the final: one instanced mesh of small paper pieces.
+  const CONFETTI = q.shadows ? 360 : 160;
+  const confettiMesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(0.035, 0.055),
+    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }),
+    CONFETTI,
+  );
+  const palette = ['#2D5BFF', '#3FD08C', '#FFC233', '#FF6B6B', '#FFFFFF', '#8B5CF6'];
+  const bits = Array.from({ length: CONFETTI }, (_, i) => {
+    confettiMesh.setColorAt(i, new THREE.Color(palette[i % palette.length]));
+    return { p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler(), w: new THREE.Vector3(), alive: false };
+  });
+  confettiMesh.count = 0;
+  confettiMesh.frustumCulled = false;
+  scene.add(confettiMesh);
+  let confettiLeft = 0;
+  const burst = () => {
+    confettiLeft = 7;
+    bits.forEach((b) => {
+      b.p.set(-1.8 + rnd() * 4.6, 2.3 + rnd() * 0.85, -4.4 + rnd() * 4.8);
+      b.v.set((rnd() - 0.5) * 0.4, 0.4 - rnd() * 0.9, (rnd() - 0.5) * 0.4);
+      b.r.set(rnd() * 6, rnd() * 6, rnd() * 6);
+      b.w.set((rnd() - 0.5) * 9, (rnd() - 0.5) * 9, (rnd() - 0.5) * 9);
+      b.alive = true;
+    });
+    confettiMesh.count = CONFETTI;
+  };
+
+  // Time of day: 0 morning → 1 sunset → 2 dusk with the city lit up.
+  const tmp = { sky: MOODS[0]!.sky.map(() => new THREE.Color()), c: new THREE.Color(), d: new THREE.Color() };
+  let mood = -1;
+  const envMats: [THREE.MeshStandardMaterial, number][] = [];
+  const seen = new Set<THREE.Material>();
+  scene.traverse((o) => {
+    const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (mat && !Array.isArray(mat) && 'envMapIntensity' in mat && !seen.has(mat)) {
+      seen.add(mat);
+      envMats.push([mat, mat.envMapIntensity]);
+    }
+  });
+  const setMood = (m: number) => {
+    if (Math.abs(m - mood) < 0.001) return;
+    mood = m;
+    const i = Math.min(MOODS.length - 2, Math.floor(m));
+    const f = m - i;
+    const a = MOODS[i]!;
+    const b = MOODS[i + 1]!;
+    const mix = (x: string, y: string, out = new THREE.Color()) => out.set(x).lerp(tmp.d.set(y), f);
+    const num = (x: number, y: number) => x + (y - x) * f;
+    tmp.sky.forEach((c, k) => mix(a.sky[k]!, b.sky[k]!, c));
+    paintSky(tmp.sky);
+    skyTex.needsUpdate = true;
+    mix(a.fog, b.fog, (scene.fog as THREE.Fog).color);
+    mix(a.sun, b.sun, sun.color);
+    sun.intensity = num(a.sunI, b.sunI);
+    sun.position.y = num(a.sunY, b.sunY);
+    mix(a.hemi, b.hemi, hemi.color);
+    hemi.intensity = num(a.hemiI, b.hemiI);
+    fill.intensity = num(a.fillI, b.fillI);
+    mix(a.fill, b.fill, fill.color);
+    const env = num(a.env, b.env);
+    envMats.forEach(([mat, base]) => (mat.envMapIntensity = base * env));
+    cityMat.emissiveIntensity = num(a.city, b.city);
+    // Buildings darken as the light goes.
+    cityMat.color.setScalar(1 - 0.22 * m);
+    cloudMat.color.copy(tmp.sky[2]!).lerp(new THREE.Color('#FFFFFF'), 0.5);
+    cloudMat.opacity = num(a.clouds, b.clouds);
+  };
+  setMood(0);
+
+  // A short green/red glow on the laptop screen after an answer.
+  let flashT = 0;
+  const flashColor = new THREE.Color();
+  const baseScreen = new THREE.Color('#2D5BFF');
+  const flash = (ok: boolean) => {
+    flashColor.set(ok ? '#3FD08C' : '#FF6B6B');
+    flashT = 1;
+  };
+
+  const dummy = new THREE.Object3D();
+  /** Per-frame animation: clouds, confetti, flash. */
+  const tick = (dt: number) => {
+    clouds.forEach((c) => {
+      c.position.x += dt * 1.6;
+      if (c.position.x > 320) c.position.x = -320;
+    });
+    if (flashT > 0) {
+      flashT = Math.max(0, flashT - dt * 1.4);
+      screenMat.emissive.copy(baseScreen).lerp(flashColor, flashT);
+      screenMat.emissiveIntensity = 0.35 + flashT * 1.6;
+    }
+    if (confettiMesh.count > 0) {
+      confettiLeft -= dt;
+      let any = false;
+      bits.forEach((b, i) => {
+        if (b.alive) {
+          b.v.y = Math.max(-0.9, b.v.y - dt * 0.6);
+          b.p.addScaledVector(b.v, dt);
+          b.p.x += Math.sin(b.r.y * 2) * dt * 0.15;
+          b.r.x += b.w.x * dt;
+          b.r.y += b.w.y * dt;
+          b.r.z += b.w.z * dt;
+          // Land on the floor or the table and stay a while.
+          const floor = Math.abs(b.p.x) < 2.2 && b.p.z > -3.75 && b.p.z < -2.25 ? 0.79 : 0.01;
+          if (b.p.y <= floor) {
+            b.p.y = floor;
+            b.v.set(0, 0, 0);
+            b.w.set(0, 0, 0);
+            b.r.x = -Math.PI / 2;
+          }
+          any = true;
+        }
+        dummy.position.copy(b.p);
+        dummy.rotation.copy(b.r);
+        dummy.scale.setScalar(confettiLeft > 0 ? 1 : Math.max(0, 1 + confettiLeft));
+        dummy.updateMatrix();
+        confettiMesh.setMatrixAt(i, dummy.matrix);
+      });
+      confettiMesh.instanceMatrix.needsUpdate = true;
+      if (!any || confettiLeft < -1) confettiMesh.count = 0;
+    }
+  };
+
   const dispose = () => {
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -319,7 +465,121 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
     scene.environment?.dispose();
     skyTex.dispose();
     wallTex.dispose();
+    cloudTex.dispose();
+    cloudMat.dispose();
+    cityMat.emissiveMap?.dispose();
   };
 
-  return { scene, wallCanvas, wallTex, dispose };
+  return { scene, wallCanvas, wallTex, dispose, setMood, flash, burst, tick };
+}
+
+type Mood = {
+  sky: [string, string, string, string];
+  fog: string;
+  sun: string;
+  sunI: number;
+  sunY: number;
+  hemi: string;
+  hemiI: number;
+  fillI: number;
+  city: number;
+  clouds: number;
+  /** Reflections of the bright studio environment; low at dusk so the room gets dim. */
+  env: number;
+  fill: string;
+};
+
+/** Round 1 morning, round 2 sunset, round 3 dusk (city windows light up). */
+const MOODS: Mood[] = [
+  {
+    sky: ['#5E9BE6', '#B9D5F3', '#EEF3F8', '#E2E6EA'],
+    fog: '#DCE6F1',
+    sun: '#FFF0DC',
+    sunI: 3.4,
+    sunY: 5.2,
+    hemi: '#EAF3FF',
+    hemiI: 0.6,
+    fillI: 6,
+    city: 0,
+    clouds: 0.85,
+    env: 1,
+    fill: '#FFF6EA',
+  },
+  {
+    sky: ['#4B66A8', '#E7A387', '#FFD7A8', '#EBD3BF'],
+    fog: '#EDCDB4',
+    sun: '#FFB27A',
+    sunI: 2.8,
+    sunY: 2.2,
+    hemi: '#FFDCC4',
+    hemiI: 0.5,
+    fillI: 7,
+    city: 0.3,
+    clouds: 0.9,
+    env: 0.72,
+    fill: '#FFE2C4',
+  },
+  {
+    sky: ['#0D1630', '#283866', '#5E5583', '#3A3552'],
+    fog: '#2A3050',
+    sun: '#9DB4FF',
+    sunI: 0.45,
+    sunY: 1.2,
+    hemi: '#56649A',
+    hemiI: 0.28,
+    fillI: 9,
+    city: 1.3,
+    clouds: 0.3,
+    env: 0.28,
+    fill: '#FFD29A',
+  },
+];
+
+/** Lit office windows for the city blocks (emissive map). */
+function windowsTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 512;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#000';
+  x.fillRect(0, 0, 128, 512);
+  let s = 11;
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  // 16 columns × 64 floors of small windows, about half lit.
+  for (let row = 0; row < 64; row++)
+    for (let col = 0; col < 16; col++) {
+      if (r() < 0.5) continue;
+      const v = 120 + Math.floor(r() * 135);
+      x.fillStyle = `rgb(${v},${v},${v})`;
+      x.fillRect(col * 8 + 2, row * 8 + 2, 4, 5);
+    }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** A soft cloud puff for the sky sprites. */
+function cloudTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 96;
+  const x = c.getContext('2d')!;
+  const puff = (cx: number, cy: number, r: number) => {
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, 'rgba(255,255,255,.9)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(cx - r, cy - r, r * 2, r * 2);
+  };
+  [
+    [70, 58, 40],
+    [120, 46, 48],
+    [170, 58, 40],
+    [100, 64, 34],
+    [145, 66, 36],
+  ].forEach(([a, b, r]) => puff(a!, b!, r!));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

@@ -80,6 +80,7 @@ export function Play() {
   useEffect(() => {
     if (!g.result) return setSheetOpen(false);
     buzz(g.result.correct ? 25 : [60, 40, 60]);
+    useUi.getState().set({ flash: { ok: g.result.correct, at: performance.now() } });
     if (reducedMotion()) return setSheetOpen(true);
     const id = setTimeout(() => setSheetOpen(true), g.result.correct ? 450 : 150);
     return () => clearTimeout(id);
@@ -91,6 +92,17 @@ export function Play() {
   useEffect(() => {
     document.getElementById('panel-scroll')?.scrollTo({ top: 0 });
   }, [viewKey]);
+
+  // The room's light follows the rounds: morning, sunset, dusk.
+  useEffect(() => {
+    const r = g.roundInfo?.round ?? 0;
+    const mood =
+      g.phase === 'results' ? 2 : g.phase === 'lobby' ? 0 : r + (g.phase === 'summary' && g.roundOver ? 0.5 : 0);
+    useUi.getState().set({ mood, focus: 'room' });
+  }, [g.phase, g.roundInfo, g.roundOver]);
+  useEffect(() => {
+    if (g.phase === 'results') useUi.getState().set({ celebrate: performance.now() });
+  }, [g.phase]);
 
   // The wall screen in the 3D room shows the live ranking.
   useEffect(() => {

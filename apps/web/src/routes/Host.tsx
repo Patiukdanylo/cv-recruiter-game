@@ -104,7 +104,16 @@ export function Host() {
   // Feed the 3D wall screen and the camera.
   useEffect(() => {
     const ui = useUi.getState();
-    ui.set({ hostFinal: h.status === 'ended' });
+    ui.set({
+      hostFinal: h.status === 'ended',
+      focus: h.status === 'lobby' || h.status === 'break' ? 'wall' : 'room',
+      mood:
+        h.status === 'ended'
+          ? 2
+          : h.status === 'lobby'
+            ? 0
+            : (h.roundInfo?.round ?? 0) + (h.status === 'break' ? 0.5 : 0),
+    });
     if (!h.ready) return;
     if (h.status === 'lobby') {
       const host = h.joinUrl.replace(/^https?:\/\//, '').replace(/\/\?code=.*$/, '');
@@ -129,6 +138,11 @@ export function Host() {
       });
     }
   }, [h.ready, h.status, h.ranking, h.code, h.joinUrl, h.players.count, h.board, h.roundInfo]);
+
+  // Confetti once when the final appears.
+  useEffect(() => {
+    if (h.status === 'ended' && h.final) useUi.getState().set({ celebrate: performance.now() });
+  }, [h.status, h.final]);
 
   const newGame = async () => {
     useSession.getState().setHost(null);
