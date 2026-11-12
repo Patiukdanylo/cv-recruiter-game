@@ -8,6 +8,8 @@ type Props = {
   /** Replaces the default rows (tapLine / tapWord render their own). */
   rows?: ReactNode;
   style?: CSSProperties;
+  /** count cards after answering: the red-flag rows. */
+  flags?: number[];
 } & Pick<HTMLAttributes<HTMLElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>;
 
 export function DocRow({ label, children }: { label?: string; children: ReactNode }) {
@@ -20,8 +22,8 @@ export function DocRow({ label, children }: { label?: string; children: ReactNod
 }
 
 /** A white "paper" CV or cover letter excerpt. */
-export function DocumentCard({ card, rows, style, ...pointer }: Props) {
-  const showHighlight = card.kind === 'choice' || card.kind === 'verdict';
+export function DocumentCard({ card, rows, style, flags, ...pointer }: Props) {
+  const showHighlight = card.kind === 'choice' || card.kind === 'verdict' || card.kind === 'rewrite';
   return (
     <article
       className="doc"
@@ -41,7 +43,16 @@ export function DocumentCard({ card, rows, style, ...pointer }: Props) {
       {rows ??
         card.rows.map((row, i) => (
           <DocRow key={i} label={row.label}>
-            {showHighlight && row.highlight ? <span className="mark">{row.text}</span> : row.text}
+            {showHighlight && row.highlight ? (
+              <span className="mark">{row.text}</span>
+            ) : flags?.includes(i) ? (
+              <span className="flag-row block">
+                {row.text}
+                <span className="sr-only"> (red flag)</span>
+              </span>
+            ) : (
+              row.text
+            )}
           </DocRow>
         ))}
     </article>

@@ -2,6 +2,21 @@ import type { LeaderRow } from '@cv/shared';
 
 type Props = { rows: LeaderRow[]; me?: LeaderRow };
 
+/** ▲ 3 / ▼ 1 next to a score: places gained or lost this round. */
+export function Delta({ delta }: { delta?: number }) {
+  if (!delta) return null;
+  const up = delta > 0;
+  return (
+    <span
+      className={`tabular text-[12px] font-extrabold ${up ? 'text-good' : 'text-bad'}`}
+      aria-label={`${up ? 'up' : 'down'} ${Math.abs(delta)} this round`}
+    >
+      {up ? '▲' : '▼'}
+      {Math.abs(delta)}
+    </span>
+  );
+}
+
 function Row({ row }: { row: LeaderRow }) {
   return (
     <li
@@ -14,7 +29,10 @@ function Row({ row }: { row: LeaderRow }) {
         {row.name}
         {row.isMe && <span className="font-semibold"> (you)</span>}
       </span>
-      <span>{row.score}</span>
+      <span className="flex items-center gap-2">
+        <Delta delta={row.delta} />
+        {row.score}
+      </span>
     </li>
   );
 }

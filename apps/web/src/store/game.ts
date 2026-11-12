@@ -10,11 +10,14 @@ import {
   type PowerUps,
   type Ranking,
   type Results,
+  type RoundInfo,
+  type RoundSummary,
 } from '@cv/shared';
 import { request } from '../lib/socket';
 import { useSession } from './session';
 
-export type Phase = 'connecting' | 'lobby' | 'card' | 'results' | 'lost';
+/** summary: this round is done for the player (waiting for others, or the break). */
+export type Phase = 'connecting' | 'lobby' | 'card' | 'summary' | 'results' | 'lost';
 
 type GameState = {
   phase: Phase;
@@ -33,6 +36,10 @@ type GameState = {
   busy: boolean;
   results?: Results;
   ranking?: Ranking;
+  roundInfo?: RoundInfo;
+  summary?: RoundSummary;
+  /** The whole room is in the break (not just this player waiting). */
+  roundOver: boolean;
   /** Plain-words problem shown in the panel. */
   notice?: string;
 
@@ -40,7 +47,7 @@ type GameState = {
   join: (code: string, name: string) => Promise<string | null>;
   resume: () => Promise<void>;
   nextCard: () => Promise<void>;
-  answer: (choice: number | null) => Promise<void>;
+  answer: (choice: number | null, order?: number[]) => Promise<void>;
   powerUp: (type: 'plus5' | 'fifty') => Promise<void>;
   loadResults: () => Promise<void>;
   set: (patch: Partial<GameState>) => void;
@@ -50,7 +57,7 @@ const fresh = {
   phase: 'connecting' as Phase,
   name: '',
   playerCount: 0,
-  total: 12,
+  total: 24,
   score: 0,
   streak: 0,
   history: [] as boolean[],
@@ -61,7 +68,18 @@ const fresh = {
   result: undefined,
   busy: false,
   results: undefined,
+  roundInfo: undefined,
+  summary: undefined,
+  roundOver: false,
   notice: undefined,
+};
+
+/** history[k] is card k; cards skipped (late join, round closed early) count as not right. */
+const historyWith = (h: boolean[], index: number, correct: boolean) => {
+  const next = h.slice(0, index);
+  while (next.length < index) next.push(false);
+  next.push(correct);
+  return next;
 };
 
 const withCard = (card: CardPayload) => ({
@@ -87,6 +105,8 @@ export const useGame = create<GameState>((set, get) => ({
       history: s.history,
       powerUps: s.powerUps,
       ranking: s.ranking,
+      roundInfo: s.roundInfo,
+      roundOver: s.status === 'break',
       notice: undefined,
     };
     if (s.status === 'ended' && s.results) return set({ ...base, phase: 'results', results: s.results });
@@ -94,9 +114,9 @@ export const useGame = create<GameState>((set, get) => ({
     if (s.current) return set({ ...base, ...withCard(s.current) });
     if (s.lastCard && s.lastResult)
       return set({ ...base, card: s.lastCard, deadline: 0, removed: [], result: s.lastResult, phase: 'card' });
+    if (s.summary) return set({ ...base, phase: 'summary', summary: s.summary, card: undefined, result: undefined });
     set(base);
-    if (s.history.length >= s.total) void get().loadResults();
-    else void get().nextCard();
+    void get().nextCard();
   },
 
   join: async (code, name) => {
@@ -126,14 +146,20 @@ export const useGame = create<GameState>((set, get) => ({
     set({ busy: false });
     if (!res.ok) return set({ notice: res.error });
     if ('done' in res) return get().loadResults();
-    set({ ...withCard(res), notice: undefined });
+    if ('waiting' in res)
+      return set({ phase: 'summary', summary: res.summary, card: undefined, result: undefined, notice: undefined });
+    set({ ...withCard(res), summary: undefined, notice: undefined });
   },
 
-  answer: async (choice) => {
+  answer: async (choice, order) => {
     const { card, result, busy } = get();
     if (!card || result || busy) return;
     set({ busy: true });
-    const res = await request<{ result: AnswerResult }>(EV.playerAnswer, { cardId: card.card.id, choice });
+    const res = await request<{ result: AnswerResult }>(EV.playerAnswer, {
+      cardId: card.card.id,
+      choice: order ? null : choice,
+      order,
+    });
     set({ busy: false });
     if (!res.ok) {
       // The server already closed this card (e.g. after a reconnect): fetch the real state.
@@ -145,7 +171,7 @@ export const useGame = create<GameState>((set, get) => ({
       result: r,
       score: r.score,
       streak: r.streak,
-      history: [...s.history, r.correct],
+      history: historyWith(s.history, s.card?.index ?? s.history.length, r.correct),
       notice: undefined,
     }));
   },

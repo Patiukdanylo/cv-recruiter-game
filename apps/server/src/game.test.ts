@@ -111,7 +111,7 @@ describe('game over sockets', () => {
     const next = await env.call(p.s, 'player:nextCard');
     expect(next).toMatchObject({ index: 8, round: 1, roundIndex: 0 });
     const state = await env.call(p.s, 'player:resume', { code: room.code, token: p.token });
-    expect(state.history).toEqual([true, false]);
+    expect(state.history).toEqual([true, ...Array(7).fill(false)]);
   });
 
   it('a late joiner starts at the current round', async () => {

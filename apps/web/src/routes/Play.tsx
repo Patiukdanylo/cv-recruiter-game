@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EV, type Ranking, type Results, type RoomPlayers } from '@cv/shared';
+import { EV, type Ranking, type Results, type RoomPlayers, type RoundInfo, type RoundSummary } from '@cv/shared';
 import { FeedbackSheet } from '../components/FeedbackSheet';
 import { GlassPanel } from '../components/GlassPanel';
 import { Notice } from '../components/Notice';
@@ -9,6 +9,8 @@ import { socket } from '../lib/socket';
 import { CardScreen } from '../screens/CardScreen';
 import { Lobby } from '../screens/Lobby';
 import { ResultsScreen } from '../screens/ResultsScreen';
+import { RoundSummaryScreen } from '../screens/RoundSummaryScreen';
+import { buzz } from '../lib/haptics';
 import { useGame } from '../store/game';
 import { useUi } from '../store/ui';
 
@@ -27,7 +29,20 @@ export function Play() {
       void game().resume();
     };
     const onDisconnect = () => ui().set({ connection: 'reconnecting' });
-    const onStarted = () => void game().nextCard();
+    const onRoundStarted = ({ roundInfo }: { roundInfo: RoundInfo }) => {
+      const s = game();
+      s.set({ roundInfo, roundOver: false });
+      // Mid-card players keep their card; everyone else gets the first card of the round.
+      if (s.phase === 'card' && !s.result) return;
+      buzz([30, 60, 30]);
+      void s.nextCard();
+    };
+    const onRoundEnded = ({ summary }: { summary: RoundSummary }) => {
+      const s = game();
+      // Someone still reading the feedback of their last card sees the summary with their next tap.
+      if (s.phase === 'card' && s.result) return s.set({ roundOver: true });
+      s.set({ roundOver: true, phase: 'summary', summary, card: undefined, result: undefined });
+    };
     const onPlayers = (p: RoomPlayers) => game().set({ playerCount: p.count });
     const onRanking = (ranking: Ranking) => {
       game().set({ ranking, playerCount: ranking.playerCount });
@@ -42,7 +57,8 @@ export function Play() {
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
-    socket.on(EV.gameStarted, onStarted);
+    socket.on(EV.roundStarted, onRoundStarted);
+    socket.on(EV.roundEnded, onRoundEnded);
     socket.on(EV.roomPlayers, onPlayers);
     socket.on(EV.roomRanking, onRanking);
     socket.on(EV.gameEnded, onEnded);
@@ -51,7 +67,8 @@ export function Play() {
     return () => {
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
-      socket.off(EV.gameStarted, onStarted);
+      socket.off(EV.roundStarted, onRoundStarted);
+      socket.off(EV.roundEnded, onRoundEnded);
       socket.off(EV.roomPlayers, onPlayers);
       socket.off(EV.roomRanking, onRanking);
       socket.off(EV.gameEnded, onEnded);
@@ -62,6 +79,7 @@ export function Play() {
   const resultId = g.result ? `${g.result.cardId}` : '';
   useEffect(() => {
     if (!g.result) return setSheetOpen(false);
+    buzz(g.result.correct ? 25 : [60, 40, 60]);
     if (reducedMotion()) return setSheetOpen(true);
     const id = setTimeout(() => setSheetOpen(true), g.result.correct ? 450 : 150);
     return () => clearTimeout(id);
@@ -69,7 +87,7 @@ export function Play() {
   }, [resultId]);
 
   // New card or results: scroll the panel back to the top.
-  const viewKey = g.phase === 'card' ? g.card?.card.id : g.phase;
+  const viewKey = g.phase === 'card' ? g.card?.card.id : `${g.phase}-${g.summary?.round ?? ''}`;
   useEffect(() => {
     document.getElementById('panel-scroll')?.scrollTo({ top: 0 });
   }, [viewKey]);
@@ -79,11 +97,13 @@ export function Play() {
     useUi.getState().set({
       wall: {
         kind: 'ranking',
-        subtitle: `Candidates reviewed: ${g.history.length} of ${g.total}`,
+        subtitle: g.roundInfo
+          ? `Round ${g.roundInfo.round + 1} of ${g.roundInfo.rounds} · ${g.roundInfo.title}`
+          : `${g.playerCount} recruiters in the room`,
         rows: (g.ranking?.top5 ?? []).map((r) => ({ ...r, me: r.name === g.name })),
       },
     });
-  }, [g.ranking, g.history.length, g.total, g.name]);
+  }, [g.ranking, g.roundInfo, g.playerCount, g.name]);
 
   const onNext = () => {
     if (pendingResults.current) {
@@ -124,9 +144,12 @@ export function Play() {
           streak={g.streak}
           powerUps={g.powerUps}
           busy={g.busy}
-          onAnswer={(c) => void g.answer(c)}
+          onAnswer={(c, order) => void g.answer(c, order)}
           onPowerUp={(t) => void g.powerUp(t)}
         />
+      )}
+      {g.phase === 'summary' && g.summary && (
+        <RoundSummaryScreen summary={g.summary} roundOver={g.roundOver} ranking={g.ranking} />
       )}
       {g.phase === 'results' && g.results && <ResultsScreen results={g.results} />}
     </GlassPanel>

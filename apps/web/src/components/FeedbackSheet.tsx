@@ -53,7 +53,7 @@ export function FeedbackSheet({ result, open, onNext, busy }: Props) {
             {result.takeaway}
           </p>
           <PrimaryButton ref={nextRef} onClick={onNext} disabled={busy} data-testid="next">
-            {result.last ? 'See my results' : 'Next candidate'}
+            {result.last ? 'See my results' : result.roundLast ? 'See the round score' : 'Next candidate'}
           </PrimaryButton>
         </>
       )}

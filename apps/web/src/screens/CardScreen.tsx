@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { answerCount, type AnswerResult, type CardPayload } from '@cv/shared';
+import { CARDS_PER_ROUND, ROUNDS, type AnswerResult, type CardPayload } from '@cv/shared';
 import { AnswerButton, type AnswerState } from '../components/AnswerButton';
+import { ComparePapers } from '../components/ComparePapers';
+import { CountButtons } from '../components/CountButtons';
+import { OrderPicker } from '../components/OrderPicker';
 import { DocumentCard } from '../components/DocumentCard';
 import { PowerUp } from '../components/PowerUp';
 import { ProgressSteps } from '../components/ProgressSteps';
@@ -20,7 +23,7 @@ type Props = {
   streak: number;
   powerUps: { plus5: number; fifty: number };
   busy: boolean;
-  onAnswer: (choice: number | null) => void;
+  onAnswer: (choice: number | null, order?: number[]) => void;
   onPowerUp: (type: 'plus5' | 'fifty') => void;
 };
 
@@ -87,9 +90,13 @@ export function CardScreen(p: Props) {
     return () => window.removeEventListener('keydown', onKey);
   });
   const answerCountPublic = () =>
-    card.kind === 'tapWord'
-      ? (card.rows[card.wordRow ?? 0]?.text.split(' ').length ?? 0)
-      : answerCount({ ...card, answer: 0, takeaway: '' });
+    card.kind === 'order'
+      ? 0
+      : card.kind === 'tapWord'
+        ? (card.rows[card.wordRow ?? 0]?.text.split(' ').length ?? 0)
+        : card.kind === 'tapLine'
+          ? card.rows.length
+          : (card.options?.length ?? 0);
 
   // Verdict: drag the paper left (Reject) or right (Invite).
   const [drag, setDrag] = useState<{ x0: number; dx: number } | null>(null);
@@ -112,20 +119,32 @@ export function CardScreen(p: Props) {
   const dx = drag?.dx ?? 0;
   const hint: 0 | 1 | null = Math.abs(dx) > 30 ? (dx < 0 ? 0 : 1) : null;
 
+  // Mirrors the server's fiftyAllowed (it has the full card; we only have the public one).
   const fiftyAllowed =
-    (card.kind === 'choice' && (card.options?.length ?? 0) >= 3) || card.kind === 'tapLine';
+    ['choice', 'rewrite', 'count', 'tapLine'].includes(card.kind) &&
+    (card.kind === 'tapLine' ? card.rows.length : (card.options?.length ?? 0)) >= 3;
+  const roundStart = payload.round * CARDS_PER_ROUND;
+  const roundHistory = p.history.slice(roundStart, roundStart + CARDS_PER_ROUND);
 
   return (
     <>
       <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3.5">
-        <TimerRing msLeft={result ? 0 : msLeft} />
-        <ProgressSteps index={payload.index} total={payload.total} history={p.history} />
+        <TimerRing msLeft={result ? 0 : msLeft} limitMs={payload.timeLimitMs + payload.extraMs} />
+        <ProgressSteps
+          round={payload.round}
+          rounds={Math.max(ROUNDS, Math.ceil(payload.total / CARDS_PER_ROUND))}
+          index={payload.roundIndex}
+          perRound={CARDS_PER_ROUND}
+          history={roundHistory}
+          boss={payload.boss}
+        />
         <ScoreBlock score={p.score} streak={p.streak} />
       </div>
 
       <DocumentCard
         key={card.id}
         card={card}
+        flags={result?.flags}
         style={drag ? { transform: `translateX(${dx}px) rotate(${dx * 0.015}deg)`, animation: 'none' } : undefined}
         {...dragHandlers}
         rows={
@@ -138,6 +157,8 @@ export function CardScreen(p: Props) {
               onPick={pick}
               reveal={result ? { correct: result.correctChoice, picked: result.choice, fix: result.fix } : undefined}
             />
+          ) : card.kind === 'order' ? (
+            <></>
           ) : undefined
         }
       />
@@ -146,7 +167,7 @@ export function CardScreen(p: Props) {
         {card.prompt}
       </h2>
 
-      {card.kind === 'choice' && (
+      {(card.kind === 'choice' || card.kind === 'rewrite') && (
         <div className="flex flex-col gap-2">
           {(card.options ?? []).map((o, i) => (
             <AnswerButton
@@ -161,6 +182,15 @@ export function CardScreen(p: Props) {
             </AnswerButton>
           ))}
         </div>
+      )}
+      {card.kind === 'compare' && (
+        <ComparePapers options={card.options ?? []} stateFor={stateFor} locked={locked} onPick={pick} float={float} />
+      )}
+      {card.kind === 'count' && (
+        <CountButtons options={card.options ?? []} stateFor={stateFor} locked={locked} onPick={pick} float={float} />
+      )}
+      {card.kind === 'order' && (
+        <OrderPicker card={card} locked={locked} result={result} onSubmit={(order) => p.onAnswer(null, order)} />
       )}
       {card.kind === 'verdict' && (
         <VerdictButtons stateFor={stateFor} locked={locked} onPick={pick} hint={hint} float={float} />

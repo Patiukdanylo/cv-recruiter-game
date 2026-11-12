@@ -2,11 +2,11 @@ import { create } from 'zustand';
 
 export type Tier = 'high' | 'medium' | 'low';
 
-export type WallRow = { name: string; score: number; me: boolean };
+export type WallRow = { name: string; score: number; me: boolean; delta?: number };
 /** What the wall screen in the 3D room shows. */
 export type WallData =
   | { kind: 'join'; joinLine: string }
-  | { kind: 'ranking'; subtitle: string; rows: WallRow[] };
+  | { kind: 'ranking'; title?: string; subtitle: string; rows: WallRow[] };
 
 type UiState = {
   panelHidden: boolean;

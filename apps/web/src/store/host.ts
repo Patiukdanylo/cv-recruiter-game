@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { HostFinal, HostState, Ranking, RoomPlayers, RoomStatus } from '@cv/shared';
+import type { HostFinal, HostRoundBoard, HostState, Ranking, RoomPlayers, RoomStatus, RoundInfo } from '@cv/shared';
 
 type HostStore = {
   ready: boolean;
@@ -9,8 +9,13 @@ type HostStore = {
   players: RoomPlayers;
   ranking?: Ranking;
   total: number;
-  /** Local Date.now() at which the game started (server clock offset removed). */
+  roundInfo?: RoundInfo;
+  /** Local Date.now() at which the game / the current round started (server clock offset removed). */
   startedAtLocal?: number;
+  roundStartedAtLocal?: number;
+  /** Show the big "Round 2" title card until this local time. */
+  introUntil: number;
+  board?: HostRoundBoard;
   final?: HostFinal;
   error?: string;
   busy: boolean;
@@ -24,10 +29,12 @@ export const useHost = create<HostStore>((set) => ({
   status: 'lobby',
   joinUrl: '',
   players: { count: 0, names: [] },
-  total: 12,
+  total: 24,
+  introUntil: 0,
   busy: false,
   set: (patch) => set(patch),
-  apply: (s) =>
+  apply: (s) => {
+    const local = (t?: number) => (t ? Date.now() - (s.serverNow - t) : undefined);
     set({
       ready: true,
       code: s.code,
@@ -36,8 +43,12 @@ export const useHost = create<HostStore>((set) => ({
       players: s.players,
       ranking: s.ranking,
       total: s.total,
-      startedAtLocal: s.startedAt ? Date.now() - (s.serverNow - s.startedAt) : undefined,
+      roundInfo: s.roundInfo,
+      startedAtLocal: local(s.startedAt),
+      roundStartedAtLocal: local(s.roundStartedAt),
+      board: s.board,
       final: s.final,
       error: undefined,
-    }),
+    });
+  },
 }));

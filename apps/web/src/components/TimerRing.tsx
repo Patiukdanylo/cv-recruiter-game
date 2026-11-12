@@ -1,15 +1,13 @@
-import { TIME_PER_CARD_MS } from '@cv/shared';
-
-type Props = { msLeft: number };
+type Props = { msLeft: number; limitMs: number };
 
 const R = 27;
 const C = 2 * Math.PI * R;
 
 /** 64 px countdown ring. Turns red under 5 s and announces it once. */
-export function TimerRing({ msLeft }: Props) {
+export function TimerRing({ msLeft, limitMs }: Props) {
   const secs = Math.max(0, Math.ceil(msLeft / 1000));
   const low = msLeft < 5000;
-  const frac = Math.max(0, Math.min(1, msLeft / TIME_PER_CARD_MS));
+  const frac = Math.max(0, Math.min(1, msLeft / limitMs));
   return (
     <div className="relative h-16 w-16" role="timer" aria-label={`${secs} seconds left`}>
       <svg viewBox="0 0 64 64" aria-hidden="true" className="h-full w-full -rotate-90">

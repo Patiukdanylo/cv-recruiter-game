@@ -204,7 +204,7 @@ export type PlayerState = {
   roundInfo?: RoundInfo;
   score: number;
   streak: number;
-  /** One entry per played card: correct or not. */
+  /** One entry per card up to the current one (index = deck index); skipped cards are false. */
   history: boolean[];
   powerUps: PowerUps;
   ranking: Ranking;

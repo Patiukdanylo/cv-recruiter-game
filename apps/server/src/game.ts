@@ -529,7 +529,7 @@ export class Game {
       roundInfo: room.status === 'lobby' ? undefined : this.roundInfo(room.round),
       score: player.score,
       streak: player.streak,
-      history: player.answers.filter((a) => !a.skipped).map((a) => a.correct),
+      history: player.answers.map((a) => a.correct),
       powerUps: { ...player.powerUps },
       ranking: this.ranking(room),
     };
