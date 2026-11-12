@@ -1,0 +1,15 @@
+# One web service: the Node server serves the API, sockets and the built web app.
+services:
+  - type: web
+    name: cv-recruiter
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Optional: the public address shown on the host screen. Left out, the browser's own address is used.
+      - key: PUBLIC_URL
+        sync: false

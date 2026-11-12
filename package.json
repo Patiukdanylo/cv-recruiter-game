@@ -13,7 +13,8 @@
     "e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "load": "pnpm --filter @cv/server load"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",
@@ -24,5 +25,6 @@
     "prettier": "^3.3.3",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.15.0"
-  }
+  },
+  "packageManager": "pnpm@12.18.0"
 }
