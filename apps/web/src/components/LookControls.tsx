@@ -2,11 +2,12 @@ import { useEffect } from 'react';
 import { useUi, type Look } from '../store/ui';
 
 const KEYS: Record<string, Look> = { q: 'left', e: 'right', w: 'board', s: 'laptop' };
-const LABEL: Record<Look, string> = { left: 'Left neighbour', right: 'Right neighbour', board: 'Board', laptop: 'My laptop' };
+const LABEL: Record<Look, string> = { left: 'Left neighbour', right: 'Right neighbour', board: 'Big screen', laptop: 'My laptop' };
+const myDevice = () => (window.innerWidth <= 760 ? 'tablet' : 'laptop');
 
 /**
- * First-person head turns while seated: Q / E peek at a neighbour's laptop, W looks up at the board, S back
- * to your own laptop. Looking away from the laptop slides the quiz panel out of the way.
+ * First-person head turns while seated: Q / E peek at a neighbour's laptop, W looks up at the big screen, S back
+ * to your own laptop (tablet on a phone). The quiz stays on your device, so looking away takes it out of view.
  */
 export function LookControls() {
   const look = useUi((s) => s.look);
@@ -59,7 +60,7 @@ export function LookControls() {
       {look !== 'laptop' && (
         <button type="button" className="look-btn back" onClick={() => go('laptop')}>
           <kbd>S</kbd>
-          Back to my laptop
+          Back to my {myDevice()}
         </button>
       )}
     </nav>

@@ -18,6 +18,7 @@ export function HostCorner({ joinUrl, code, count, names, onStart, busy }: Props
   const shortUrl = joinUrl.replace(/^https?:\/\//, '').replace(/\/\?code=.*$/, '');
   return (
     <aside
+      data-side-panel
       className="glass-card fixed bottom-5 right-5 top-5 z-[2] flex w-[480px] flex-col gap-4 overflow-y-auto p-6"
       aria-label="Join the game"
     >

@@ -20,8 +20,13 @@ export const TIME_BY_KIND = {
   /** The finale: a whole CV to read. */
   hire: 35_000,
 } as const;
-/** How long the boss talks at the start of a round before the first card (clients skip it on resume). */
-export const BOSS_INTRO_MS = 9_000;
+/** Upper bound for how long the boss talks at the start of a round (clients skip it on resume). */
+export const BOSS_INTRO_MS = 26_000;
+/** How long one boss line stays up: time to read it at a relaxed pace. */
+export const bossLineMs = (text: string) => Math.min(7_500, Math.max(3_000, 1_400 + text.length * 60));
+/** The whole boss intro for a round: a short walk-in, then every line. */
+export const bossIntroMs = (lines: readonly string[]) =>
+  Math.min(BOSS_INTRO_MS, 1_200 + lines.reduce((sum, l) => sum + bossLineMs(l), 0));
 /** Network grace before a late answer counts as a time-out. */
 export const GRACE_MS = 300;
 /** The server closes an unanswered card this long after its deadline. */

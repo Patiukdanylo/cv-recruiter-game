@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  BOSS_INTRO_MS,
+  bossIntroMs,
   EV,
   type HostFinal,
   type HostRoundBoard,
@@ -22,7 +22,6 @@ import { useHost } from '../store/host';
 import { useSession } from '../store/session';
 import { useUi } from '../store/ui';
 
-const INTRO_MS = BOSS_INTRO_MS;
 
 async function createRoom() {
   const res = await request<HostState>(EV.hostCreate);
@@ -87,7 +86,7 @@ export function Host() {
         status: 'round',
         board: undefined,
         roundStartedAtLocal: Date.now(),
-        introUntil: Date.now() + INTRO_MS,
+        introUntil: Date.now() + bossIntroMs(roundInfo.boss),
       });
       ui().set({
         cutscene: { kind: 'boss', lines: roundInfo.boss, title: roundInfo.title, round: roundInfo.round, at: performance.now() },

@@ -5,7 +5,6 @@ import {
   dressMultiplier,
   dressVerdict,
   EXTRAS,
-  FACES,
   HAIR_COLORS,
   HAIR_STYLES,
   LABELS,
@@ -190,7 +189,6 @@ export function Lobby({ name, playerCount, onScanCv }: Props) {
         onPick={(hairColor) => change({ hairColor })}
       />
       <Swatches label="Skin" colors={SKINS} value={a.skin} onPick={(skin) => change({ skin })} />
-      <Chips label="Face" items={FACES} value={a.face} onPick={(face) => change({ face })} />
       <button type="button" className="ghost" onClick={() => change(randomAvatar())}>
         Surprise me
       </button>

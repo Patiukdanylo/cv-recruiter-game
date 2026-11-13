@@ -28,7 +28,7 @@ export function HostLive({ ranking, roundInfo, roundStartedAtLocal, onEndRound, 
   const count = ranking?.playerCount ?? 0;
   const last = roundInfo ? roundInfo.round === roundInfo.rounds - 1 : false;
   return (
-    <aside className="fixed right-5 top-5 z-[2] flex w-[380px] flex-col gap-3" aria-label="Round in progress">
+    <aside data-side-panel className="fixed right-5 top-5 z-[2] flex w-[380px] flex-col gap-3" aria-label="Round in progress">
       <div className="glass-card flex flex-col gap-3 p-5">
         {roundInfo && (
           <div>

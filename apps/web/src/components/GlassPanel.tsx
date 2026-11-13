@@ -3,7 +3,10 @@ import { useUi } from '../store/ui';
 
 type Props = { children: ReactNode; sheet?: ReactNode; label: string };
 
-/** The frosted panel: right side on laptop, bottom sheet on phone. */
+/**
+ * The frosted panel: right side on laptop, bottom sheet on phone. Seated in the 3D room it becomes the screen of
+ * your laptop (tablet on a phone): Scene3D maps it onto the device every frame.
+ */
 export function GlassPanel({ children, sheet, label }: Props) {
   const hidden = useUi((s) => s.panelHidden);
   const room3d = useUi((s) => s.room3d);
@@ -32,7 +35,7 @@ export function GlassPanel({ children, sheet, label }: Props) {
         ref={panelRef}
         id="panel"
         aria-label={label}
-        className={`panel ${hidden ? 'panel-away' : ''} ${room3d === 'off' ? 'full' : ''}`}
+        className={`panel ${hidden ? 'panel-away' : ''} ${room3d === 'off' ? 'full' : ''} ${seat && room3d === 'on' ? 'in-device' : ''}`}
       >
         <div className="panel-scroll" id="panel-scroll">
           <div className="flex items-center justify-between gap-2.5">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BOSS_INTRO_MS } from '@cv/shared';
+import { bossIntroMs, bossLineMs } from '@cv/shared';
 import { reducedMotion } from '../lib/motion';
 import { sfx, yap } from '../lib/sound';
 
@@ -8,18 +8,23 @@ type Props = {
   round: number;
   rounds: number;
   lines: string[];
-  /** Called once: after BOSS_INTRO_MS, or when Skip is pressed. */
+  /** Called once: after the whole intro (bossIntroMs), or when "Got it, start" is pressed. */
   onDone: () => void;
-  /** Projector: bigger type, no Skip (the host has nothing to skip to). */
+  /** Projector: bigger type, no buttons (the host has nothing to skip to). */
   big?: boolean;
 };
 
-const CHAR_MS = 28;
+const CHAR_MS = 34;
+const WALK_IN_MS = 1_200;
 
-/** The boss walks in and "yaps" the round explanation in a speech bubble, line by line. */
+/**
+ * The boss walks in and explains the round in a speech bubble. Each line types out and stays up long enough
+ * to read (bossLineMs); earlier lines stay visible, dimmed. Players can tap the bubble for the next line.
+ */
 export function BossOverlay({ title, round, rounds, lines, onDone, big = false }: Props) {
-  const [line, setLine] = useState(0);
-  const [chars, setChars] = useState(reducedMotion() ? Infinity : 0);
+  const still = reducedMotion();
+  const [line, setLine] = useState(still ? lines.length - 1 : -1);
+  const [chars, setChars] = useState(still ? Infinity : 0);
   const done = useRef(false);
   const finish = () => {
     if (done.current) return;
@@ -30,16 +35,21 @@ export function BossOverlay({ title, round, rounds, lines, onDone, big = false }
 
   useEffect(() => {
     sfx.door();
-    const id = setTimeout(finish, BOSS_INTRO_MS);
-    return () => clearTimeout(id);
+    const total = setTimeout(finish, bossIntroMs(lines));
+    const first = still ? undefined : setTimeout(() => setLine(0), WALK_IN_MS);
+    return () => {
+      clearTimeout(total);
+      if (first) clearTimeout(first);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Type each line, yap it, then move to the next one; split the time evenly between lines.
+  // Type the current line, yap it, hold it, then the next one.
   useEffect(() => {
+    if (line < 0) return;
     const text = lines[line] ?? '';
     yap(text);
-    if (reducedMotion()) return;
+    if (still) return;
     setChars(0);
     let n = 0;
     const id = setInterval(() => {
@@ -47,33 +57,77 @@ export function BossOverlay({ title, round, rounds, lines, onDone, big = false }
       setChars(n);
       if (n >= text.length) clearInterval(id);
     }, CHAR_MS);
-    const per = Math.max(1800, (BOSS_INTRO_MS - 1200) / Math.max(1, lines.length));
-    const next = line < lines.length - 1 ? setTimeout(() => setLine((l) => l + 1), per) : undefined;
+    const next = line < lines.length - 1 ? setTimeout(() => setLine((l) => l + 1), bossLineMs(text)) : undefined;
     return () => {
       clearInterval(id);
       if (next) clearTimeout(next);
     };
-  }, [line, lines]);
+  }, [line, lines, still]);
 
-  const text = lines[line] ?? '';
+  const current = lines[line] ?? '';
+  const typing = line >= 0 && chars < current.length;
+  /** Tap: finish typing the line, or go to the next one. */
+  const advance = () => {
+    if (big) return;
+    if (typing) setChars(Infinity);
+    else if (line < lines.length - 1) setLine((l) => l + 1);
+  };
+
   return (
     <div className={`boss-wrap ${big ? 'big' : ''}`} role="dialog" aria-label={`Round ${round + 1}: ${title}`}>
-      <div className="boss-bubble" aria-live="polite">
-        <div className="label mb-1 flex justify-between gap-3">
-          <span>The boss · Round {round + 1} of {rounds}</span>
-          <span>{title}</span>
+      <div className="boss-bubble" aria-live="polite" onClick={advance}>
+        <div className="boss-head">
+          <span className="boss-badge" aria-hidden="true">
+            HT
+          </span>
+          <span className="min-w-0">
+            <span className="boss-name">Head of Talent</span>
+            <span className="boss-round">
+              Round {round + 1} of {rounds} · {title}
+            </span>
+          </span>
         </div>
-        <p className="m-0">{text.slice(0, chars)}</p>
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <div className="flex gap-1" aria-hidden="true">
+        <div className="boss-lines">
+          {line < 0 && <p className="boss-line">…</p>}
+          {lines.slice(0, line + 1).map((l, i) => (
+            <p key={i} className={`boss-line ${i < line ? 'past' : ''}`}>
+              {i === line ? l.slice(0, chars) : l}
+              {i === line && typing && <span className="boss-caret" aria-hidden="true" />}
+            </p>
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="flex gap-1.5" aria-hidden="true">
             {lines.map((_, i) => (
               <span key={i} className={`boss-dot ${i <= line ? 'on' : ''}`} />
             ))}
           </div>
           {!big && (
-            <button type="button" className="ghost" onClick={finish} data-testid="boss-skip">
-              Got it, start
-            </button>
+            <div className="flex items-center gap-2">
+              {line < lines.length - 1 && (
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    advance();
+                  }}
+                >
+                  Next
+                </button>
+              )}
+              <button
+                type="button"
+                className="boss-go"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  finish();
+                }}
+                data-testid="boss-skip"
+              >
+                Got it, start
+              </button>
+            </div>
           )}
         </div>
       </div>

@@ -4,7 +4,7 @@ import type { WallData } from '../store/ui';
 const W = 1280;
 const H = 720;
 
-/** A tiny round face for the board rows (skin, hair, shirt colour). */
+/** A tiny plain head for the board rows (skin, hair, shirt colour; no features, like the 3D people). */
 function miniHead(x: CanvasRenderingContext2D, cx: number, cy: number, r: number, a?: Avatar) {
   if (!a) return;
   x.save();
@@ -22,18 +22,18 @@ function miniHead(x: CanvasRenderingContext2D, cx: number, cy: number, r: number
     x.arc(cx, cy - r * 0.12, r * 1.02, Math.PI * 1.05, Math.PI * 1.95);
     x.fill();
   }
-  x.fillStyle = '#1B1C1F';
-  x.beginPath();
-  x.arc(cx - r * 0.35, cy + r * 0.05, r * 0.11, 0, Math.PI * 2);
-  x.arc(cx + r * 0.35, cy + r * 0.05, r * 0.11, 0, Math.PI * 2);
-  x.fill();
   x.restore();
 }
 
-/** Draws the board above the table (1280×720): join code in the lobby, the live ranking during the game. */
+/**
+ * Draws the big screen at the front of the hall (laid out at 1280×720, scaled to the canvas): join code in the
+ * lobby, the live ranking during the game.
+ */
 export function drawWall(c: HTMLCanvasElement, wall: WallData) {
   const x = c.getContext('2d');
   if (!x) return;
+  x.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
+  x.textAlign = 'left';
   const g = x.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#131C33');
   g.addColorStop(1, '#0B1020');

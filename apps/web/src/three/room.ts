@@ -5,15 +5,26 @@ import type { Quality } from './quality';
 
 type AddOpts = { r?: [number, number, number]; cast?: boolean; recv?: boolean; parent?: THREE.Object3D };
 
-/** Room size: 18 × 18 m, ceiling 3.6 m. The big round table sits at the origin, the door at +z, the window at -z. */
-export const ROOM = { half: 9, ceiling: 3.6, door: new THREE.Vector3(0, 0, 8.7) } as const;
-/** The board hanging above the table centre (four screens, one per side). */
-export const BOARD = { y: 2.62, w: 2.6, h: 1.4625 } as const;
+/**
+ * The hall: 24 × 24 m, ceiling 5.6 m. Rows of desks face a big LED screen on a low stage at the window end
+ * (-z); the city shows through the glass around it. Players come in through the door at the back (+z), the boss
+ * through the side door next to the stage.
+ */
+export const ROOM = {
+  half: 12,
+  ceiling: 5.6,
+  door: new THREE.Vector3(0, 0, 11.4),
+  bossDoor: new THREE.Vector3(-11.4, 0, -7.9),
+} as const;
+/** The LED wall the whole room looks at (faces +z). */
+export const SCREEN = { x: 0, y: 3.5, z: -10.9, w: 6.4, h: 3.6 } as const;
+/** The stage in front of the screen: the boss talks here, the podium stands here. */
+export const STAGE = { y: 0.3, front: -8.7, back: -11.7, half: 5.2 } as const;
 
 /**
- * The office on a high floor: a big meeting room with a round table, a window wall over the city,
- * bookshelves, a whiteboard, a coffee bar and a neon logo. Repeated parts are instanced to keep draw calls low.
- * The table, chairs, laptops and people live in table.ts (they change with the number of players).
+ * Everything in the hall that never changes: shell, window wall over the city, the LED screen and stage,
+ * shelves, whiteboard, coffee bar, plants. Repeated parts are instanced to keep draw calls low.
+ * Desks, chairs, laptops and people live in table.ts (they change with the number of players).
  */
 export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   const scene = new THREE.Scene();
@@ -93,8 +104,26 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   const H = ROOM.half;
   const C = ROOM.ceiling;
 
-  // ── Shell: floor, ceiling, walls ──
-  add(new THREE.PlaneGeometry(2 * H, 2 * H), M('#CFC8BE', 0.36), 0, 0, 0, { r: [-Math.PI / 2, 0, 0], cast: false });
+  // ── Shell: floor (warm oak boards), ceiling, walls ──
+  {
+    const fl = picture(2 * H, 2 * H, 1024, (x, W, Hh) => {
+      x.fillStyle = '#C9B9A2';
+      x.fillRect(0, 0, W, Hh);
+      const plank = W / 48;
+      for (let i = 0; i < 48; i++) {
+        let y = -rnd() * 200;
+        while (y < Hh) {
+          const len = 140 + rnd() * 220;
+          const v = 196 + Math.floor(rnd() * 22);
+          x.fillStyle = `rgb(${v},${v - 14},${v - 34})`;
+          x.fillRect(i * plank + 0.5, y, plank - 1, len - 1);
+          y += len;
+        }
+      }
+    });
+    (fl.mat as THREE.MeshStandardMaterial).roughness = 0.5;
+    add(fl.geo, fl.mat, 0, 0, 0, { r: [-Math.PI / 2, 0, 0], cast: false });
+  }
   add(new THREE.PlaneGeometry(2 * H, 2 * H), M('#F2F1EE', 0.95), 0, C, 0, { r: [Math.PI / 2, 0, 0], cast: false });
   const wallMat = M('#ECEAE5', 0.9);
   add(new THREE.PlaneGeometry(2 * H, C), wallMat, 0, C / 2, H, { r: [0, Math.PI, 0], cast: false });
@@ -104,7 +133,7 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   inst(
     new THREE.BoxGeometry(0.045, C, 0.06),
     M('#FFFFFF', 0.7),
-    Array.from({ length: 150 }, (_, i) => ({ p: V(H - 0.03, C / 2, -H + 0.06 + i * 0.12), c: i % 3 ? '#B5875C' : '#A97C52' })),
+    Array.from({ length: 200 }, (_, i) => ({ p: V(H - 0.03, C / 2, -H + 0.06 + i * 0.12), c: i % 3 ? '#B5875C' : '#A97C52' })),
   );
   // Skirting
   const skirt = M('#D9D5CE', 0.6);
@@ -116,12 +145,12 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   // ── Window wall (z = -H) ──
   const black = M('#1B1C1F', 0.45, 0.4);
   const mullions = [];
-  for (let x = -H; x <= H + 0.01; x += 1.5) mullions.push({ p: V(x, C / 2, -H) });
-  inst(new THREE.BoxGeometry(0.07, C, 0.1), black, mullions);
+  for (let x = -H; x <= H + 0.01; x += 1.6) mullions.push({ p: V(x, C / 2, -H) });
+  inst(new THREE.BoxGeometry(0.08, C, 0.1), black, mullions);
   inst(new THREE.BoxGeometry(1, 1, 1), black, [
     { p: V(0, 0.03, -H), s: V(2 * H, 0.06, 0.12) },
     { p: V(0, C - 0.04, -H), s: V(2 * H, 0.08, 0.12) },
-    { p: V(0, 2.75, -H), s: V(2 * H, 0.035, 0.08) },
+    { p: V(0, 3.1, -H), s: V(2 * H, 0.035, 0.08) },
   ]);
   add(
     new THREE.PlaneGeometry(2 * H, C),
@@ -173,83 +202,80 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   const hemi = new THREE.HemisphereLight('#EAF3FF', '#B9A88F', 0.6);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#FFF0DC', 3.4);
-  sun.position.set(8, 5.2, -26);
+  sun.position.set(10, 7, -30);
   sun.target.position.set(-0.5, 0, 0.5);
   if (q.shadows) {
     sun.castShadow = true;
     sun.shadow.mapSize.set(q.shadowMap, q.shadowMap);
-    Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 70 });
+    Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 80 });
     sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.02;
+    sun.shadow.normalBias = 0.03;
   }
   scene.add(sun, sun.target);
-  const fill = new THREE.PointLight('#FFF6EA', 14, 16, 1.6);
-  fill.position.set(0, 3.2, 0);
-  scene.add(fill);
-  const fill2 = new THREE.PointLight('#FFF6EA', 5, 10, 2);
-  fill2.position.set(0, 3, 6);
-  scene.add(fill2);
+  // Three warm fills: over the desks, over the stage, at the back by the door.
+  const fill = new THREE.PointLight('#FFF6EA', 14, 22, 1.4);
+  fill.position.set(0, 4.8, -1);
+  const fill2 = new THREE.PointLight('#FFF6EA', 5, 16, 1.6);
+  fill2.position.set(0, 4.4, 8);
+  const fill3 = new THREE.PointLight('#FFF6EA', 6, 14, 1.6);
+  fill3.position.set(0, 4.2, -7.2);
+  scene.add(fill, fill2, fill3);
 
-  // Ceiling light panels in a grid + a glowing ring above the table
+  // Ceiling light panels in rows over the desks
   const glow = new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#FFFFFF', emissiveIntensity: 1.2 });
   const panels = [];
-  for (let x = -6; x <= 6; x += 4) for (let z = -6; z <= 6; z += 4) if (Math.hypot(x, z) > 3) panels.push({ p: V(x, C - 0.01, z), s: V(1.2, 0.02, 1.2) });
+  for (let x = -8; x <= 8; x += 4) for (let z = -8; z <= 9; z += 3.4) panels.push({ p: V(x, C - 0.01, z), s: V(2.4, 0.02, 0.5) });
   inst(new THREE.BoxGeometry(1, 1, 1), glow, panels, false);
-  add(new THREE.TorusGeometry(2.1, 0.035, 8, 96), glow, 0, C - 0.32, 0, { r: [Math.PI / 2, 0, 0], cast: false });
-  inst(
-    new THREE.CylinderGeometry(0.004, 0.004, 0.32, 6),
-    black,
-    [0, 1, 2, 3].map((k) => ({ p: V(Math.cos((k * Math.PI) / 2) * 2.1, C - 0.16, Math.sin((k * Math.PI) / 2) * 2.1) })),
-    false,
-  );
 
-  // ── Board above the table: four screens back to back ──
+  // ── Stage and LED screen ──
+  const stageMat = M('#2E3138', 0.55, 0.15);
+  add(RB(STAGE.half * 2, STAGE.y, STAGE.front - STAGE.back, 0.02), stageMat, 0, STAGE.y / 2, 0, {}).position.z = (STAGE.front + STAGE.back) / 2;
+  add(new THREE.BoxGeometry(STAGE.half * 2 + 0.02, 0.02, 0.05), M('#E9C23B', 0.3, 0.6), 0, STAGE.y - 0.01, STAGE.front + 0.02, { cast: false });
+  // Two steps up at the left (boss side)
+  inst(RB(0.9, 0.15, 0.35, 0.01), stageMat, [
+    { p: V(-STAGE.half - 0.45, 0.075, -9.9) },
+    { p: V(-STAGE.half - 0.45, 0.15 + 0.0, -10.25), s: V(1, 2, 1) },
+  ]);
+
   const wallCanvas = document.createElement('canvas');
-  wallCanvas.width = 1280;
-  wallCanvas.height = 720;
+  wallCanvas.width = 1920;
+  wallCanvas.height = 1080;
   const wallTex = new THREE.CanvasTexture(wallCanvas);
   wallTex.colorSpace = THREE.SRGBColorSpace;
-  wallTex.anisotropy = 4;
-  const board = new THREE.Group();
-  board.position.set(0, BOARD.y, 0);
-  scene.add(board);
-  add(new THREE.BoxGeometry(BOARD.w + 0.1, BOARD.h + 0.1, BOARD.w + 0.1), M('#111215', 0.35, 0.4), 0, 0, 0, { parent: board });
-  const screenMat = new THREE.MeshBasicMaterial({ map: wallTex, toneMapped: false });
-  const half = (BOARD.w + 0.1) / 2 + 0.003;
-  for (let k = 0; k < 4; k++) {
-    const a = (k * Math.PI) / 2;
-    add(new THREE.PlaneGeometry(BOARD.w, BOARD.h), screenMat, Math.sin(a) * half, 0, Math.cos(a) * half, {
-      r: [0, a, 0],
-      cast: false,
-      recv: false,
-      parent: board,
-    });
-  }
+  wallTex.anisotropy = 8;
+  add(RB(SCREEN.w + 0.24, SCREEN.h + 0.24, 0.16, 0.03), M('#111215', 0.35, 0.4), SCREEN.x, SCREEN.y, SCREEN.z - 0.09, { cast: false });
+  add(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), new THREE.MeshBasicMaterial({ map: wallTex, toneMapped: false }), SCREEN.x, SCREEN.y, SCREEN.z, {
+    cast: false,
+    recv: false,
+  });
+  // Truss legs holding the screen
   inst(
-    new THREE.CylinderGeometry(0.01, 0.01, C - BOARD.y - BOARD.h / 2, 6),
+    new THREE.BoxGeometry(0.14, SCREEN.y - SCREEN.h / 2 - STAGE.y, 0.14),
     black,
-    [-1, 1].map((s) => ({ p: V(s * 0.9, (C + BOARD.y + BOARD.h / 2) / 2, 0) })),
-    false,
+    [-1, 1].map((s) => ({ p: V(s * (SCREEN.w / 2 - 0.4), STAGE.y + (SCREEN.y - SCREEN.h / 2 - STAGE.y) / 2, SCREEN.z - 0.12) })),
   );
+  // A lectern for the boss
+  add(RB(0.6, 1.1, 0.45, 0.03), M('#F4F3F0', 0.35), -3.9, STAGE.y + 0.55, -9.6);
+  add(RB(0.66, 0.04, 0.5, 0.01), M('#2A2B2E', 0.3, 0.3), -3.9, STAGE.y + 1.12, -9.62, { r: [0.25, 0, 0] });
 
   // ── Back wall: door, sign, neon logo ──
-  add(RB(1.3, 2.35, 0.08, 0.02), M('#2A2B2E', 0.5, 0.3), 0, 1.175, H - 0.04);
-  add(RB(1.1, 2.2, 0.06, 0.02), M('#8C6A4C', 0.55), 0, 1.1, H - 0.07);
-  add(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 10), M('#C9CBCF', 0.25, 0.9), -0.42, 1.05, H - 0.13, { r: [0, 0, Math.PI / 2] });
+  add(RB(1.6, 2.6, 0.08, 0.02), M('#2A2B2E', 0.5, 0.3), 0, 1.3, H - 0.04);
+  add(RB(1.4, 2.45, 0.06, 0.02), M('#8C6A4C', 0.55), 0, 1.225, H - 0.07);
+  add(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 10), M('#C9CBCF', 0.25, 0.9), -0.52, 1.05, H - 0.13, { r: [0, 0, Math.PI / 2] });
   {
-    const s = picture(0.7, 0.18, 512, (x, W, Hh) => {
+    const s = picture(0.9, 0.22, 512, (x, W, Hh) => {
       x.fillStyle = '#1B1C1F';
       x.fillRect(0, 0, W, Hh);
       x.fillStyle = '#FFFFFF';
-      x.font = '800 64px Manrope, sans-serif';
+      x.font = '800 60px Manrope, sans-serif';
       x.textAlign = 'center';
       x.textBaseline = 'middle';
-      x.fillText('Meeting room 42', W / 2, Hh / 2 + 4);
+      x.fillText('Talent Hall', W / 2, Hh / 2 + 4);
     });
-    add(s.geo, s.mat, 0, 2.5, H - 0.02, { r: [0, Math.PI, 0], cast: false });
+    add(s.geo, s.mat, 0, 2.85, H - 0.02, { r: [0, Math.PI, 0], cast: false });
   }
   {
-    const s = picture(3.6, 0.7, 1024, (x, W, Hh) => {
+    const s = picture(5, 0.95, 1024, (x, W, Hh) => {
       x.clearRect(0, 0, W, Hh);
       x.font = '800 150px Manrope, sans-serif';
       x.textAlign = 'center';
@@ -261,18 +287,34 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
       x.shadowBlur = 8;
       x.fillText('KESTREL LABS', W / 2, Hh / 2 + 6);
     }, true);
-    add(s.geo, s.mat, -4.6, 2.55, H - 0.02, { r: [0, Math.PI, 0], cast: false, recv: false });
+    add(s.geo, s.mat, -6.2, 3.6, H - 0.02, { r: [0, Math.PI, 0], cast: false, recv: false });
   }
   // A sofa by the door for the waiting candidates
   const sofa = M('#4A5A73', 0.9);
-  add(RB(2.2, 0.42, 0.85, 0.12), sofa, 4.6, 0.3, H - 0.6);
-  add(RB(2.2, 0.55, 0.22, 0.1), sofa, 4.6, 0.65, H - 0.15);
-  inst(RB(0.22, 0.55, 0.85, 0.1), sofa, [{ p: V(3.45, 0.42, H - 0.6) }, { p: V(5.75, 0.42, H - 0.6) }]);
+  add(RB(2.2, 0.42, 0.85, 0.12), sofa, 5.2, 0.3, H - 0.6);
+  add(RB(2.2, 0.55, 0.22, 0.1), sofa, 5.2, 0.65, H - 0.15);
+  inst(RB(0.22, 0.55, 0.85, 0.1), sofa, [{ p: V(4.05, 0.42, H - 0.6) }, { p: V(6.35, 0.42, H - 0.6) }]);
 
-  // ── Left wall (x = -H): bookshelves, whiteboard, clock ──
+  // ── Left wall (x = -H): the boss's door by the stage, bookshelves, whiteboard, clock ──
+  {
+    const z = ROOM.bossDoor.z;
+    add(RB(0.08, 2.6, 1.5, 0.02), M('#2A2B2E', 0.5, 0.3), -H + 0.04, 1.3, z);
+    add(RB(0.06, 2.45, 1.3, 0.02), M('#8C6A4C', 0.55), -H + 0.07, 1.225, z);
+    const s = picture(0.9, 0.2, 512, (x, W, Hh) => {
+      x.fillStyle = '#8C1D18';
+      x.fillRect(0, 0, W, Hh);
+      x.fillStyle = '#FFFFFF';
+      x.font = '800 54px Manrope, sans-serif';
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.fillText('Head of Talent', W / 2, Hh / 2 + 4);
+    });
+    add(s.geo, s.mat, -H + 0.03, 2.85, z, { r: [0, Math.PI / 2, 0], cast: false });
+  }
   const shelfMat = M('#E9E4DC', 0.7);
   const books: { p: THREE.Vector3; s: THREE.Vector3; c: string; r?: THREE.Euler }[] = [];
   const bookColors = ['#2D5BFF', '#C2442D', '#3FA36B', '#E9A23B', '#1B1C1F', '#8B5CF6', '#F2F1EE', '#6E8399'];
+  const shelfZ = [3.6, 5.8, 8.0];
   const shelf = (z0: number) => {
     add(new THREE.BoxGeometry(0.36, 2.4, 2), shelfMat, -H + 0.2, 1.2, z0, { cast: true });
     for (let k = 0; k < 5; k++) {
@@ -295,34 +337,32 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
       }
     }
   };
-  shelf(-6.2);
-  shelf(-3.9);
+  shelfZ.forEach(shelf);
   inst(new THREE.BoxGeometry(1, 1, 1), M('#FFFFFF', 0.75), books);
-  // Shelf boards (front lips) so the books sit in compartments
   inst(
     new THREE.BoxGeometry(0.38, 0.03, 2),
     shelfMat,
-    [-6.2, -3.9].flatMap((z) => [0, 1, 2, 3, 4, 5].map((k) => ({ p: V(-H + 0.2, 0.06 + k * 0.48, z) }))),
+    shelfZ.flatMap((z) => [0, 1, 2, 3, 4, 5].map((k) => ({ p: V(-H + 0.2, 0.06 + k * 0.48, z) }))),
   );
   {
     const s = picture(3.2, 1.5, 1280, drawWhiteboard);
-    add(RB(3.3, 1.6, 0.04, 0.02), M('#C9CBCF', 0.3, 0.7), -H + 0.03, 1.6, 0.6, { r: [0, Math.PI / 2, 0] });
-    add(s.geo, s.mat, -H + 0.06, 1.6, 0.6, { r: [0, Math.PI / 2, 0], cast: false });
-    add(new THREE.BoxGeometry(0.12, 0.03, 1.4), M('#C9CBCF', 0.3, 0.7), -H + 0.09, 0.8, 0.6);
+    add(RB(3.3, 1.6, 0.04, 0.02), M('#C9CBCF', 0.3, 0.7), -H + 0.03, 1.7, -2.4, { r: [0, Math.PI / 2, 0] });
+    add(s.geo, s.mat, -H + 0.06, 1.7, -2.4, { r: [0, Math.PI / 2, 0], cast: false });
+    add(new THREE.BoxGeometry(0.12, 0.03, 1.4), M('#C9CBCF', 0.3, 0.7), -H + 0.09, 0.9, -2.4);
   }
   // Wall clock with real hands
   const clock = new THREE.Group();
-  clock.position.set(-H + 0.04, 2.75, 3.9);
+  clock.position.set(-H + 0.04, 3.4, 0.8);
   clock.rotation.y = Math.PI / 2;
   scene.add(clock);
-  add(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 40), M('#1B1C1F', 0.4), 0, 0, 0, { r: [Math.PI / 2, 0, 0], parent: clock });
-  add(new THREE.CircleGeometry(0.27, 40), M('#FAFAF8', 0.6), 0, 0, 0.027, { parent: clock, cast: false });
+  add(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 40), M('#1B1C1F', 0.4), 0, 0, 0, { r: [Math.PI / 2, 0, 0], parent: clock });
+  add(new THREE.CircleGeometry(0.36, 40), M('#FAFAF8', 0.6), 0, 0, 0.027, { parent: clock, cast: false });
   const ticks = [];
   for (let k = 0; k < 12; k++) {
     const a = (k / 12) * Math.PI * 2;
-    ticks.push({ p: V(Math.sin(a) * 0.23, Math.cos(a) * 0.23, 0.03), r: new THREE.Euler(0, 0, -a) });
+    ticks.push({ p: V(Math.sin(a) * 0.31, Math.cos(a) * 0.31, 0.03), r: new THREE.Euler(0, 0, -a) });
   }
-  const tickMesh = inst(new THREE.BoxGeometry(0.012, 0.04, 0.004), black, ticks, false);
+  const tickMesh = inst(new THREE.BoxGeometry(0.016, 0.05, 0.004), black, ticks, false);
   clock.add(tickMesh);
   const hand = (len: number, w: number, color: string) => {
     const pivot = new THREE.Group();
@@ -331,47 +371,45 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
     add(new THREE.BoxGeometry(w, len, 0.006), M(color, 0.5), 0, len / 2 - 0.02, 0, { parent: pivot, cast: false });
     return pivot;
   };
-  const hourHand = hand(0.14, 0.018, '#1B1C1F');
-  const minHand = hand(0.21, 0.012, '#1B1C1F');
-  const secHand = hand(0.23, 0.005, '#C2442D');
+  const hourHand = hand(0.19, 0.024, '#1B1C1F');
+  const minHand = hand(0.28, 0.016, '#1B1C1F');
+  const secHand = hand(0.3, 0.007, '#C2442D');
 
   // ── Right wall (x = +H): coffee bar, water cooler, posters ──
-  add(RB(0.7, 0.95, 3, 0.03), M('#F4F3F0', 0.35), H - 0.4, 0.475, 2.5);
-  add(RB(0.74, 0.04, 3.04, 0.015), M('#2A2B2E', 0.3, 0.3), H - 0.4, 0.97, 2.5);
-  add(RB(0.36, 0.42, 0.34, 0.04), M('#2A2B2E', 0.35, 0.6), H - 0.45, 1.2, 1.6);
-  add(RB(0.2, 0.05, 0.2, 0.02), M('#C9CBCF', 0.25, 0.9), H - 0.4, 1.02, 1.6);
+  const barZ = 6.2;
+  add(RB(0.7, 0.95, 3, 0.03), M('#F4F3F0', 0.35), H - 0.4, 0.475, barZ);
+  add(RB(0.74, 0.04, 3.04, 0.015), M('#2A2B2E', 0.3, 0.3), H - 0.4, 0.97, barZ);
+  add(RB(0.36, 0.42, 0.34, 0.04), M('#2A2B2E', 0.35, 0.6), H - 0.45, 1.2, barZ - 0.9);
+  add(RB(0.2, 0.05, 0.2, 0.02), M('#C9CBCF', 0.25, 0.9), H - 0.4, 1.02, barZ - 0.9);
   inst(
     new THREE.CylinderGeometry(0.042, 0.036, 0.09, 20),
     M('#FAFAF8', 0.25),
-    [2.2, 2.4, 2.6, 2.35, 3.3].map((z, i) => ({ p: V(H - 0.45 + (i % 2) * 0.12, 1.035, z) })),
+    [-0.3, -0.1, 0.1, -0.15, 0.8].map((dz, i) => ({ p: V(H - 0.45 + (i % 2) * 0.12, 1.035, barZ + dz) })),
   );
-  // Fruit bowl
-  add(new THREE.SphereGeometry(0.18, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M('#FAFAF8', 0.3), H - 0.4, 1.17, 3.4);
+  add(new THREE.SphereGeometry(0.18, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M('#FAFAF8', 0.3), H - 0.4, 1.17, barZ + 0.9);
   inst(
     new THREE.SphereGeometry(0.05, 12, 8),
     M('#FFFFFF', 0.5),
     [0, 1, 2, 3, 4].map((k) => ({
-      p: V(H - 0.4 + Math.cos(k * 1.3) * 0.08, 1.06 + (k > 2 ? 0.06 : 0.02), 3.4 + Math.sin(k * 1.3) * 0.08),
+      p: V(H - 0.4 + Math.cos(k * 1.3) * 0.08, 1.06 + (k > 2 ? 0.06 : 0.02), barZ + 0.9 + Math.sin(k * 1.3) * 0.08),
       c: ['#E9A23B', '#C2442D', '#3FA36B', '#E9C23B', '#C2442D'][k],
     })),
   );
-  // Water cooler
-  add(RB(0.34, 1.0, 0.34, 0.03), M('#E9EAEC', 0.4), H - 0.35, 0.5, 4.6);
+  add(RB(0.34, 1.0, 0.34, 0.03), M('#E9EAEC', 0.4), H - 0.35, 0.5, barZ + 2.2);
   add(
     new THREE.CylinderGeometry(0.15, 0.15, 0.42, 24),
     new THREE.MeshPhysicalMaterial({ color: '#9CC7FF', transparent: true, opacity: 0.55, roughness: 0.05 }),
     H - 0.35,
     1.22,
-    4.6,
+    barZ + 2.2,
   );
-  // Posters
   const posters: [string, string, string, number][] = [
-    ['Typos cost', 'interviews.', '#C2442D', -1.6],
-    ['Show,', "don't tell.", '#2D5BFF', -4.2],
-    ['Tailor', 'every letter.', '#3FA36B', -6.6],
+    ['Typos cost', 'interviews.', '#C2442D', 1.6],
+    ['Show,', "don't tell.", '#2D5BFF', -1.6],
+    ['Tailor', 'every letter.', '#3FA36B', -4.8],
   ];
   posters.forEach(([a, b, color, z]) => {
-    const s = picture(1.0, 1.4, 512, (x, W, Hh) => {
+    const s = picture(1.3, 1.82, 512, (x, W, Hh) => {
       x.fillStyle = color;
       x.fillRect(0, 0, W, Hh);
       x.fillStyle = 'rgba(255,255,255,.14)';
@@ -385,8 +423,8 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
       x.font = '700 26px Manrope, sans-serif';
       x.fillText('KESTREL LABS · TALENT TEAM', 36, Hh - 40);
     });
-    add(RB(1.06, 1.46, 0.03, 0.01), M('#1B1C1F', 0.4), H - 0.07, 1.75, z, { r: [0, -Math.PI / 2, 0] });
-    add(s.geo, s.mat, H - 0.09, 1.75, z, { r: [0, -Math.PI / 2, 0], cast: false });
+    add(RB(1.36, 1.88, 0.03, 0.01), M('#1B1C1F', 0.4), H - 0.07, 2.2, z, { r: [0, -Math.PI / 2, 0] });
+    add(s.geo, s.mat, H - 0.09, 2.2, z, { r: [0, -Math.PI / 2, 0], cast: false });
   });
 
   // ── Plants in the corners (all leaves in 2 instanced meshes) ──
@@ -403,11 +441,13 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
       (i % 2 ? leafA : leafB).push({ p: V(x + Math.cos(a) * r, y, z + Math.sin(a) * r), s: V(k, k * 0.8, k) });
     }
   };
-  plant(H - 0.6, -H + 0.7, 1.1);
-  plant(-H + 0.7, -H + 0.7, 1);
-  plant(-H + 0.7, H - 0.7, 0.9);
-  plant(H - 0.6, H - 2.4, 0.85);
-  plant(2.2, H - 0.5, 0.7);
+  plant(H - 0.7, -H + 0.8, 1.3);
+  plant(-H + 0.8, -H + 0.8, 1.2);
+  plant(STAGE.half + 0.7, STAGE.front - 0.4, 0.9);
+  plant(-H + 0.7, H - 0.7, 1);
+  plant(H - 0.6, H - 0.7, 1);
+  plant(2.4, H - 0.5, 0.75);
+  plant(H - 0.6, -7.5, 1.1);
   const leafGeo = new THREE.SphereGeometry(1, 14, 10);
   inst(leafGeo, M('#56784D', 0.75), leafA);
   inst(leafGeo, M('#466A40', 0.8), leafB);
@@ -426,7 +466,6 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   });
 
   // ── Confetti for the final ──
-  let tableR = 2.4;
   const CONFETTI = q.shadows ? 420 : 180;
   const confettiMesh = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(0.04, 0.06),
@@ -444,11 +483,9 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
   let confettiLeft = 0;
   const burst = () => {
     confettiLeft = 7;
-    const spread = tableR + 1.5;
+    // Over the stage and the front rows.
     bits.forEach((b) => {
-      const a = rnd() * Math.PI * 2;
-      const r = Math.sqrt(rnd()) * spread;
-      b.p.set(Math.cos(a) * r, 2.6 + rnd() * 0.9, Math.sin(a) * r);
+      b.p.set((rnd() - 0.5) * 12, 3.4 + rnd() * 1.6, STAGE.back + 0.6 + rnd() * 6.5);
       b.v.set((rnd() - 0.5) * 0.4, 0.4 - rnd() * 0.9, (rnd() - 0.5) * 0.4);
       b.r.set(rnd() * 6, rnd() * 6, rnd() * 6);
       b.w.set((rnd() - 0.5) * 9, (rnd() - 0.5) * 9, (rnd() - 0.5) * 9);
@@ -493,6 +530,8 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
     fill.intensity = num(a.fillI, b.fillI) * 2.2;
     mix(a.fill, b.fill, fill.color);
     fill2.color.copy(fill.color);
+    fill3.color.copy(fill.color);
+    fill3.intensity = fill.intensity * 0.45;
     envNow = num(a.env, b.env);
     envMats.forEach(([mat, base]) => (mat.envMapIntensity = base * envNow));
     cityMat.emissiveIntensity = num(a.city, b.city);
@@ -530,8 +569,7 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
           b.r.x += b.w.x * dt;
           b.r.y += b.w.y * dt;
           b.r.z += b.w.z * dt;
-          const rr = Math.hypot(b.p.x, b.p.z);
-          const floor = rr > tableR - 0.45 && rr < tableR + 0.35 ? 0.79 : 0.01;
+          const floor = b.p.z < STAGE.front && Math.abs(b.p.x) < STAGE.half ? STAGE.y + 0.01 : 0.01;
           if (b.p.y <= floor) {
             b.p.y = floor;
             b.v.set(0, 0, 0);
@@ -581,7 +619,6 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
     burst,
     tick,
     adoptMaterials,
-    setTableRadius: (r: number) => (tableR = r),
   };
 }
 

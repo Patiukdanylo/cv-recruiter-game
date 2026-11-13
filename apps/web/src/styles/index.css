@@ -90,6 +90,35 @@ body {
     }
   }
 
+  /* Seated: the panel is the laptop / tablet screen itself. Scene3D sets its size and a transform that maps it
+     onto the device in the 3D view, every frame. No blur: the room around the screen stays sharp. */
+  .panel.in-device,
+  .panel.in-device.full {
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    width: 760px;
+    height: 475px;
+    max-height: none;
+    transform-origin: 0 0;
+    background: #f7f8fb;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: none;
+    transition: none;
+    padding-bottom: 0;
+  }
+  .panel.in-device.panel-away {
+    opacity: 1;
+  }
+  .panel.in-device .panel-scroll {
+    padding: 14px 18px 16px;
+    gap: 12px;
+  }
+
   .glass-card {
     background: var(--glass);
     backdrop-filter: blur(22px) saturate(1.4);
@@ -595,7 +624,7 @@ a:focus-visible {
   position: fixed;
   z-index: 3;
   left: 50%;
-  top: calc(14px + env(safe-area-inset-top, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   display: flex;
   gap: 6px;
@@ -660,18 +689,99 @@ a:focus-visible {
 }
 .boss-bubble {
   position: relative;
-  padding: 14px 18px;
+  padding: 16px 20px 14px;
   border-radius: 22px;
   background: #fff;
   color: var(--text);
-  font: 700 17px/1.4 var(--ui);
+  font: 700 17px/1.45 var(--ui);
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.55);
-  min-height: 92px;
+  cursor: pointer;
 }
 .boss-wrap.big .boss-bubble {
-  font-size: 34px;
-  padding: 26px 34px;
-  min-height: 180px;
+  font-size: 30px;
+  padding: 26px 34px 22px;
+  cursor: default;
+}
+.boss-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.boss-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #7a1f2b;
+  color: #fff;
+  font: 800 12px var(--ui);
+  letter-spacing: 0.04em;
+}
+.boss-name {
+  display: block;
+  font: 800 14px/1.2 var(--ui);
+}
+.boss-round {
+  display: block;
+  font: 700 11px/1.3 var(--ui);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.boss-wrap.big .boss-badge {
+  width: 52px;
+  height: 52px;
+  font-size: 17px;
+}
+.boss-wrap.big .boss-name {
+  font-size: 22px;
+}
+.boss-wrap.big .boss-round {
+  font-size: 15px;
+}
+.boss-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 3em;
+}
+.boss-line {
+  margin: 0;
+  transition: opacity 0.3s, font-size 0.3s;
+}
+.boss-line.past {
+  opacity: 0.42;
+  font-size: 0.86em;
+}
+.boss-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--accent);
+  animation: caret 0.8s steps(2) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+.boss-go {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: #fff;
+  font: 800 14px var(--ui);
+  cursor: pointer;
 }
 .boss-bubble::after {
   content: '';
@@ -859,8 +969,7 @@ a:focus-visible {
 
 /* Desktop: keep the bubble and look bar in the room, left of the panel (440px + margins). */
 @media (min-width: 761px) {
-  .boss-wrap:not(.big),
-  .look-bar {
+  .boss-wrap:not(.big) {
     left: calc((100vw - 480px) / 2);
   }
   .boss-wrap:not(.big) {

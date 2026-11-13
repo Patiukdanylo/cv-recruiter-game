@@ -10,7 +10,6 @@ export function AvatarPortrait({ avatar: a, size = 120, bust = false, className 
   const bottom = CLOTH_COLORS[a.bottomColor] ?? CLOTH_COLORS[0];
   const long = a.top === 'hoodie' || a.top === 'shirt' || a.top === 'blazer';
   const view = bust ? '10 0 100 100' : '0 0 120 200';
-  const eyeRy = a.face === 'surprised' ? 4.5 : a.face === 'focused' ? 1.6 : 3.2;
   return (
     <svg
       viewBox={view}
@@ -82,15 +81,8 @@ export function AvatarPortrait({ avatar: a, size = 120, bust = false, className 
       )}
       {a.hair === 'curly' &&
         [30, 40, 50, 60, 70, 80, 90].map((x, i) => <circle key={x} cx={x} cy={i % 2 ? 22 : 28} r="11" fill={hair} />)}
-      {/* Face */}
-      <ellipse cx="50" cy="44" rx="3.2" ry={eyeRy} fill="#1B1C1F" />
-      <ellipse cx="70" cy="44" rx="3.2" ry={eyeRy} fill="#1B1C1F" />
-      <circle cx="44" cy="53" r="4" fill="#F29B9B" opacity=".6" />
-      <circle cx="76" cy="53" r="4" fill="#F29B9B" opacity=".6" />
-      {a.face === 'smile' && <path d="M52 55 Q60 62 68 55" stroke="#7A2E2E" strokeWidth="2.6" fill="none" strokeLinecap="round" />}
-      {a.face === 'grin' && <path d="M50 54 Q60 66 70 54 Z" fill="#7A2E2E" />}
-      {a.face === 'focused' && <path d="M54 57 L66 57" stroke="#7A2E2E" strokeWidth="2.6" strokeLinecap="round" />}
-      {a.face === 'surprised' && <circle cx="60" cy="58" r="3.6" fill="#7A2E2E" />}
+      {/* Plain face like the 3D people: just a soft nose shadow, no eyes or mouth. */}
+      <path d="M60 40 L55.5 53 L62 53 Z" fill="rgba(0,0,0,.09)" />
       {/* Extras */}
       {a.extra === 'glasses' && (
         <g stroke="#1B1C1F" strokeWidth="2" fill="none">
