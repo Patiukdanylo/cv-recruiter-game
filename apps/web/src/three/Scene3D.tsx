@@ -3,11 +3,15 @@ import * as THREE from 'three';
 import { reducedMotion } from '../lib/motion';
 import { useUi } from '../store/ui';
 import { FpsProbe, lowerTier, QUALITY } from './quality';
-import { buildRoom } from './room';
+import { BOARD, buildRoom } from './room';
+import { createTable } from './table';
 import { drawWall } from './wall';
 
+const smooth = (k: number, dt: number) => 1 - Math.exp(-k * dt);
+
 /**
- * The 3D meeting room behind the UI. Plain three.js (imperative port of the prototype) inside one effect.
+ * The 3D office behind the UI. Plain three.js inside one effect.
+ * Cameras: overview (projector orbit), wardrobe (your character by the door), seat (first person at the table).
  * Falls back to the CSS gradient (ui.room3d = 'off') if WebGL fails or stays too slow at the lowest tier.
  */
 export default function Scene3D() {
@@ -34,6 +38,17 @@ export default function Scene3D() {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const room = buildRoom(renderer, q);
+    const table = createTable(room.scene, q, room.adoptMaterials);
+    const syncTable = () => {
+      const ui = useUi.getState();
+      table.update(ui.table, { seat: ui.mySeat, avatar: ui.myAvatar, wardrobe: ui.cam === 'wardrobe' });
+      room.setTableRadius(table.radius());
+    };
+    syncTable();
+    const unsubTable = useUi.subscribe((s, p) => {
+      if (s.table !== p.table || s.mySeat !== p.mySeat || s.myAvatar !== p.myAvatar || s.cam !== p.cam) syncTable();
+    });
+
     const redrawWall = () => {
       drawWall(room.wallCanvas, useUi.getState().wall);
       room.wallTex.needsUpdate = true;
@@ -42,43 +57,50 @@ export default function Scene3D() {
     void document.fonts?.ready.then(redrawWall);
     const unsubWall = useUi.subscribe((s, prev) => s.wall !== prev.wall && redrawWall());
 
+    // Boss and podium cutscenes.
+    const runCutscene = () => {
+      const c = useUi.getState().cutscene;
+      if (c?.kind === 'boss') table.bossEnter();
+      else table.bossLeave();
+      table.setLabels(c?.kind !== 'boss');
+      if (c?.kind === 'podium') table.showPodium(c.names);
+    };
+    if (useUi.getState().cutscene) runCutscene();
     const unsubFx = useUi.subscribe((s, prev) => {
-      if (s.flash && s.flash !== prev.flash) room.flash(s.flash.ok);
+      if (s.cutscene !== prev.cutscene) {
+        if (prev.cutscene?.kind === 'podium' && s.cutscene?.kind !== 'podium') table.hidePodium();
+        runCutscene();
+      }
       if (s.celebrate !== prev.celebrate && s.celebrate > 0 && !reducedMotion()) room.burst();
     });
-    // A burst asked for just before this canvas existed (tier change, late mount).
     const asked = useUi.getState().celebrate;
     if (asked > 0 && asked > performance.now() - 4000 && !reducedMotion()) room.burst();
 
-    const camera = new THREE.PerspectiveCamera(window.innerWidth <= 760 ? 62 : 46, 1, 0.05, 1200);
-    const base = new THREE.Vector3(3.15, 1.62, 1.85);
-    const target = new THREE.Vector3(-0.9, 1.05, -4.3);
-    // Wall-screen view: the screen sits left of centre so the host's side panel doesn't cover it.
-    const wallBase = new THREE.Vector3(-1.75, 1.66, -2.35);
-    const wallTarget = new THREE.Vector3(-4.93, 1.6, -3.95);
-    const camPos = new THREE.Vector3();
-    const camTarget = new THREE.Vector3();
-    let focusK = useUi.getState().focus === 'wall' ? 1 : 0;
+    const phone = () => window.innerWidth <= 760;
+    const baseFov = () => (phone() ? 64 : 50);
+    const camera = new THREE.PerspectiveCamera(baseFov(), 1, 0.05, 1200);
     let mood = useUi.getState().mood;
     room.setMood(mood);
 
-    // Shift the room so its focus stays visible next to (laptop) or above (phone) the glass panel.
+    // Keep the focus visible next to (laptop) or above (phone) the glass panel. In first person on a laptop
+    // the panel sits in the middle like the laptop's screen, so no shift.
     const size = () => {
-      const W = window.innerWidth;
-      const H = window.innerHeight;
-      renderer.setSize(W, H, false);
+      const Wd = window.innerWidth;
+      const Hd = window.innerHeight;
+      renderer.setSize(Wd, Hd, false);
+      const ui = useUi.getState();
       const panel = document.getElementById('panel');
-      const away = !panel || useUi.getState().panelHidden;
-      if (W > 760 && !away) {
+      const away = !panel || ui.panelHidden;
+      if (Wd > 760 && !away && ui.cam !== 'seat') {
         const off = panel.offsetWidth * 0.55;
-        camera.aspect = (W + off) / H;
-        camera.setViewOffset(W + off, H, off, 0, W, H);
-      } else if (W <= 760 && !away) {
+        camera.aspect = (Wd + off) / Hd;
+        camera.setViewOffset(Wd + off, Hd, off, 0, Wd, Hd);
+      } else if (Wd <= 760 && !away) {
         const off = panel.offsetHeight * 0.75;
-        camera.aspect = W / (H + off);
-        camera.setViewOffset(W, H + off, 0, off, W, H);
+        camera.aspect = Wd / (Hd + off);
+        camera.setViewOffset(Wd, Hd + off, 0, off, Wd, Hd);
       } else {
-        camera.aspect = W / H;
+        camera.aspect = Wd / Hd;
         camera.clearViewOffset();
       }
       camera.updateProjectionMatrix();
@@ -91,26 +113,48 @@ export default function Scene3D() {
       if (p) ro.observe(p);
     };
     observePanel();
-    // The panel mounts/unmounts with routes; watch for it.
     const mo = new MutationObserver(() => {
       observePanel();
       size();
     });
     mo.observe(document.getElementById('root') ?? document.body, { childList: true, subtree: true });
-    const unsubPanel = useUi.subscribe((s, prev) => s.panelHidden !== prev.panelHidden && setTimeout(size, 420));
+    const unsubPanel = useUi.subscribe(
+      (s, prev) => (s.panelHidden !== prev.panelHidden || s.cam !== prev.cam) && setTimeout(size, 420),
+    );
 
+    // Mouse parallax (overview) and drag-to-look (first person).
     let mx = 0;
     let my = 0;
     let smx = 0;
     let smy = 0;
+    const drag = { on: false, x: 0, y: 0, yaw: 0, pitch: 0 };
     const onMove = (e: PointerEvent) => {
       mx = e.clientX / window.innerWidth - 0.5;
       my = e.clientY / window.innerHeight - 0.5;
+      if (drag.on) {
+        drag.yaw = THREE.MathUtils.clamp(drag.yaw - (e.clientX - drag.x) * 0.005, -1.6, 1.6);
+        drag.pitch = THREE.MathUtils.clamp(drag.pitch - (e.clientY - drag.y) * 0.004, -0.6, 0.7);
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+      }
     };
+    const onDown = (e: PointerEvent) => {
+      if (useUi.getState().cam !== 'seat') return;
+      drag.on = true;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+    };
+    const onUp = () => (drag.on = false);
     window.addEventListener('pointermove', onMove, { passive: true });
+    canvas.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointerup', onUp);
+    const unsubLook = useUi.subscribe((s, prev) => {
+      if (s.look !== prev.look || s.cam !== prev.cam) {
+        drag.yaw = 0;
+        drag.pitch = 0;
+      }
+    });
 
-    // Too slow → drop a tier (this effect reruns); already lowest and still very slow → CSS fallback.
-    // Only counts while the page is visible and focused, so a throttled background tab can't switch 3D off.
     const probe = new FpsProbe(2000, 3000, (fps) => {
       console.info(`[3d] tier=${tier} fps=${fps.toFixed(0)} calls=${renderer.info.render.calls}`);
       if (fps >= 30 || document.hidden || !document.hasFocus()) return;
@@ -119,10 +163,79 @@ export default function Scene3D() {
       else if (fps < 12) useUi.getState().set({ room3d: 'off' });
     });
 
-    const drift = reducedMotion() ? 0 : 1;
+    const motion = reducedMotion() ? 0 : 1;
+    const camPos = new THREE.Vector3(0, 6, 12);
+    const camTarget = new THREE.Vector3(0, 1.2, 0);
+    const wantPos = new THREE.Vector3();
+    const wantTarget = new THREE.Vector3();
+    const tmp = new THREE.Vector3();
+    let fov = baseFov();
     let t = 0;
     let last = performance.now();
     let raf = 0;
+    let snap = true;
+
+    /** Where the camera should be this frame; returns the field of view. */
+    const aim = () => {
+      const ui = useUi.getState();
+      let wantFov = baseFov();
+      const R = table.chairRadius();
+      const cut = ui.cutscene;
+      if (ui.cam === 'seat' && ui.mySeat !== null) {
+        const v = table.view(ui.mySeat);
+        wantPos.copy(v.eye);
+        const peekFov = (to: THREE.Vector3) =>
+          THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan2(0.3, wantPos.distanceTo(to))), 14, baseFov());
+        if (cut?.kind === 'boss' && table.bossVisible()) wantTarget.copy(table.bossPos()).setY(1.35);
+        else if (cut?.kind === 'podium') wantTarget.set(0, 1.1, 0.4);
+        else if (ui.look === 'board') wantTarget.set(0, BOARD.y, 0);
+        else if (ui.look === 'left' && v.left) {
+          if (v.leftLean) wantPos.copy(v.leftLean);
+          wantTarget.copy(v.left);
+          wantFov = peekFov(v.left);
+        } else if (ui.look === 'right' && v.right) {
+          if (v.rightLean) wantPos.copy(v.rightLean);
+          wantTarget.copy(v.right);
+          wantFov = peekFov(v.right);
+        } else {
+          // Own laptop, aiming a little past it so the table and the room stay in view.
+          wantTarget.copy(v.laptop).lerp(tmp.set(0, 1.0, 0), 0.25);
+        }
+        // Drag to look around (rotate the view direction around the eye).
+        if (drag.yaw || drag.pitch) {
+          tmp.subVectors(wantTarget, wantPos);
+          const len = tmp.length();
+          const yaw = Math.atan2(tmp.x, tmp.z) + drag.yaw;
+          const pitch = THREE.MathUtils.clamp(Math.asin(tmp.y / len) + drag.pitch, -1.2, 1.2);
+          wantTarget
+            .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
+            .multiplyScalar(len)
+            .add(wantPos);
+        }
+      } else if (ui.cam === 'wardrobe') {
+        const w = table.wardrobeSpot;
+        wantPos.set(w.x + 0.55 + smx * 0.4 * motion, 1.3, w.z + 2.35);
+        wantTarget.set(w.x, 0.82, w.z);
+      } else if (cut?.kind === 'podium') {
+        wantPos.set(0, 1.9, Math.max(3.6, Math.min(R - 1.2, 5.2)));
+        wantTarget.set(0, 1.15, 0.35);
+      } else if (cut?.kind === 'boss' && table.bossVisible()) {
+        // Far side of the table, below the hanging board: he walks from the door straight at the projector.
+        const b = table.bossPos();
+        wantPos.set(1.1, 1.6, -(R + 1.3));
+        wantTarget.set(b.x, 1.4, b.z);
+        wantFov = phone() ? 60 : 44;
+      } else {
+        // Projector: slow orbit around the table, the board in view.
+        const a = t * 0.045 * motion + 0.35;
+        const dist = R + 3.2;
+        wantPos.set(Math.sin(a) * dist - smx * 0.6 * motion, 2.9 + R * 0.28 + smy * 0.3 * motion, Math.cos(a) * dist);
+        wantTarget.set(0, 1.25, 0);
+        wantFov = phone() ? 66 : 54;
+      }
+      return wantFov;
+    };
+
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -130,20 +243,20 @@ export default function Scene3D() {
       smx += (mx - smx) * 0.04;
       smy += (my - smy) * 0.04;
       const ui = useUi.getState();
-      // Ease the camera between the table and the wall screen (smoothstep), and the light towards the round's mood.
-      const want = ui.focus === 'wall' ? 1 : 0;
-      focusK += Math.sign(want - focusK) * Math.min(Math.abs(want - focusK), dt * (drift ? 0.55 : 10));
-      const k = focusK * focusK * (3 - 2 * focusK);
-      mood += Math.sign(ui.mood - mood) * Math.min(Math.abs(ui.mood - mood), dt * (drift ? 0.25 : 10));
+      mood += Math.sign(ui.mood - mood) * Math.min(Math.abs(ui.mood - mood), dt * (motion ? 0.25 : 10));
       room.setMood(mood);
-      room.tick(dt * drift);
-      camPos.lerpVectors(base, wallBase, k);
-      camTarget.lerpVectors(target, wallTarget, k);
-      camera.position.set(
-        camPos.x + Math.sin(t * 0.09) * 0.18 * drift * (1 - k) - smx * 0.35 * drift,
-        camPos.y + Math.sin(t * 0.13) * 0.03 * drift + smy * 0.12 * drift,
-        camPos.z + smx * 0.2 * drift * k,
-      );
+      room.tick(dt);
+      table.tick(dt);
+      const wantFov = aim();
+      camPos.lerp(wantPos, snap || !motion ? 1 : smooth(3.2, dt));
+      camTarget.lerp(wantTarget, snap || !motion ? 1 : smooth(4.5, dt));
+      snap = false;
+      fov += (wantFov - fov) * (motion ? smooth(4, dt) : 1);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      camera.position.copy(camPos);
       camera.lookAt(camTarget);
       renderer.render(room.scene, camera);
       probe.tick(now);
@@ -170,6 +283,8 @@ export default function Scene3D() {
       document.body.classList.remove('has3d');
       window.removeEventListener('resize', size);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointerdown', onDown);
       document.removeEventListener('visibilitychange', onVisible);
       canvas.removeEventListener('webglcontextlost', onLost);
       ro.disconnect();
@@ -177,6 +292,9 @@ export default function Scene3D() {
       unsubWall();
       unsubFx();
       unsubPanel();
+      unsubTable();
+      unsubLook();
+      table.dispose();
       room.dispose();
       renderer.dispose();
     };
@@ -186,8 +304,8 @@ export default function Scene3D() {
     <canvas
       key={tier}
       ref={canvasRef}
-      className="fixed inset-0 z-0 block h-full w-full"
-      aria-label="3D meeting room on a high floor with a city view"
+      className="fixed inset-0 z-0 block h-full w-full touch-none"
+      aria-label="3D office: a round meeting table on a high floor with a city view"
       role="img"
     />
   );
