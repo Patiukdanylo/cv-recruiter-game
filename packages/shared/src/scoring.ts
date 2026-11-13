@@ -9,6 +9,8 @@ export type ScoreInput = {
   boss: boolean;
   /** The card's time limit (cards differ by kind). */
   limitMs?: number;
+  /** Dress-code multiplier from the player's outfit (0.85–1.10). */
+  dress?: number;
 };
 
 export type ScoreOutput = { points: number; streak: number };
@@ -24,10 +26,10 @@ export function speedBonus(msLeft: number, limitMs: number = TIME_PER_CARD_MS): 
   return Math.round((POINTS.speed * ms) / limitMs);
 }
 
-/** Correct: 100 + speed + streak bonus (boss ×2). Wrong or time-out: 0 points, streak back to 0. */
-export function scoreAnswer({ correct, msLeft, streakBefore, boss, limitMs }: ScoreInput): ScoreOutput {
+/** Correct: (100 + speed + streak bonus) × boss ×2 × dress code. Wrong or time-out: 0 points, streak back to 0. */
+export function scoreAnswer({ correct, msLeft, streakBefore, boss, limitMs, dress = 1 }: ScoreInput): ScoreOutput {
   if (!correct) return { points: 0, streak: 0 };
   const streak = streakBefore + 1;
   const points = POINTS.base + speedBonus(msLeft, limitMs) + streakBonus(streak);
-  return { points: boss ? points * POINTS.bossMultiplier : points, streak };
+  return { points: Math.round((boss ? points * POINTS.bossMultiplier : points) * dress), streak };
 }

@@ -6,7 +6,8 @@ import { loadContent } from './content';
 function lanUrl(port: number): string | undefined {
   for (const list of Object.values(networkInterfaces())) {
     for (const net of list ?? []) {
-      if (net.family === 'IPv4' && !net.internal) return `http://${net.address}:${port}`;
+      if (net.family === 'IPv4' && !net.internal)
+        return `${process.env.DEV_HTTPS === '1' ? 'https' : 'http'}://${net.address}:${port}`;
     }
   }
   return undefined;

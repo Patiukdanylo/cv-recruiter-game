@@ -82,6 +82,20 @@ export function sendPlayers(ctx: Ctx, room: Room) {
   else room.playersBroadcast.timer = setTimeout(emit, wait);
 }
 
+/** Seats, characters and laptop screens for the 3D table, to everyone, at most every 300 ms. */
+export function sendTable(ctx: Ctx, room: Room) {
+  const emit = () => {
+    room.tableBroadcast.timer = undefined;
+    room.tableBroadcast.lastSentAt = Date.now();
+    ctx.io.to(roomChannel(room.code)).to(hostChannel(room.code)).emit(EV.roomTable, ctx.game.table(room));
+  };
+  if (room.tableBroadcast.timer) return;
+  const wait = TABLE_INTERVAL_MS - (Date.now() - room.tableBroadcast.lastSentAt);
+  if (wait <= 0) emit();
+  else room.tableBroadcast.timer = setTimeout(emit, wait);
+}
+const TABLE_INTERVAL_MS = 300;
+
 /** Ranking broadcast to players and host, at most once per second per room. */
 export function sendRanking(ctx: Ctx, room: Room, force = false) {
   const emit = () => {
@@ -106,6 +120,7 @@ function emitGameEnded(ctx: Ctx, room: Room) {
   }
   ctx.io.to(hostChannel(room.code)).emit(EV.gameEnded, ctx.game.hostFinal(room));
   sendRanking(ctx, room, true);
+  sendTable(ctx, room);
 }
 
 /** The host ends the whole game now. */
@@ -125,6 +140,7 @@ export function finishRound(ctx: Ctx, room: Room) {
   }
   ctx.io.to(hostChannel(room.code)).emit(EV.roundEnded, { board: ctx.game.board(room), state: hostState(ctx, room) });
   sendRanking(ctx, room, true);
+  sendTable(ctx, room);
 }
 
 /** Ends the round as soon as nobody is still playing it. */
@@ -136,6 +152,7 @@ export function announceRound(ctx: Ctx, room: Room) {
   const payload = { roundInfo: ctx.game.roundInfo(room.round), startedAt: room.roundStartedAt };
   ctx.io.to(roomChannel(room.code)).to(hostChannel(room.code)).emit(EV.roundStarted, payload);
   sendRanking(ctx, room, true);
+  sendTable(ctx, room);
 }
 
 export function hostState(ctx: Ctx, room: Room): HostState {
@@ -153,5 +170,6 @@ export function hostState(ctx: Ctx, room: Room): HostState {
     serverNow: ctx.now(),
     board: room.status === 'break' ? ctx.game.board(room) : undefined,
     final: room.status === 'ended' ? ctx.game.hostFinal(room) : undefined,
+    table: ctx.game.table(room),
   };
 }

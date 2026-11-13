@@ -9,6 +9,7 @@ import {
   roomChannel,
   sendPlayers,
   sendRanking,
+  sendTable,
   type Ctx,
   type GameSocket,
 } from '../realtime';
@@ -46,6 +47,7 @@ export function registerPlayer(ctx: Ctx, socket: GameSocket) {
     ctx.game.placeLateJoiner(room, player);
     attach(room, player);
     sendPlayers(ctx, room);
+    sendTable(ctx, room);
     if (room.status !== 'lobby') sendRanking(ctx, room);
     return {
       playerId: player.id,
@@ -53,6 +55,7 @@ export function registerPlayer(ctx: Ctx, socket: GameSocket) {
       name: player.name,
       status: room.status,
       playerCount: room.players.size,
+      seat: player.seat,
     };
   });
 
@@ -61,7 +64,21 @@ export function registerPlayer(ctx: Ctx, socket: GameSocket) {
     const player = ctx.store.findPlayerByToken(room, token);
     if (!player) throw new GameError('We lost your seat in this game. Join again with the room code.');
     attach(room, player);
-    return ctx.game.playerState(room, player, ctx.now());
+    sendTable(ctx, room);
+    return { ...ctx.game.playerState(room, player, ctx.now()), table: ctx.game.table(room) };
+  });
+
+  on(ctx, socket, EV.playerAvatar, schemas.playerAvatar, ({ avatar, sit }) => {
+    const { room, player } = me();
+    ctx.game.setAvatar(room, player, avatar, sit);
+    sendTable(ctx, room);
+    return { avatar: player.avatar, seated: player.seated };
+  });
+
+  on(ctx, socket, EV.playerPhoto, schemas.playerPhoto, ({ photo }) => {
+    const { room, player } = me();
+    ctx.game.setPhoto(room, player, photo);
+    return { hasPhoto: !!player.photo };
   });
 
   on(ctx, socket, EV.playerNextCard, schemas.empty, () => {
@@ -69,6 +86,7 @@ export function registerPlayer(ctx: Ctx, socket: GameSocket) {
     const next = ctx.game.nextCard(room, player, ctx.now());
     // An auto-closed time-out may have been this player's last card of the round.
     if ('waiting' in next) maybeFinishRound(ctx, room);
+    sendTable(ctx, room);
     return next;
   });
 
@@ -76,6 +94,7 @@ export function registerPlayer(ctx: Ctx, socket: GameSocket) {
     const { room, player } = me();
     const result = ctx.game.answer(room, player, cardId, choice, order, ctx.now());
     sendRanking(ctx, room);
+    sendTable(ctx, room);
     // After the ack, so the last player sees their feedback before the summary arrives.
     if (result.roundLast) setTimeout(() => maybeFinishRound(ctx, room), 0);
     return { result };
@@ -100,6 +119,7 @@ export function registerPlayer(ctx: Ctx, socket: GameSocket) {
     player.connected = false;
     player.disconnectedAt = ctx.now();
     const room = ctx.store.get(code!)!;
+    sendTable(ctx, room);
     // A player who left for good shouldn't hold up the round.
     setTimeout(() => maybeFinishRound(ctx, room), STRAGGLER_GRACE_MS + 100).unref?.();
   });

@@ -46,4 +46,12 @@ describe('speed bonus with longer cards', () => {
     expect(speedBonus(15_000, 30_000)).toBe(25);
     expect(speedBonus(30_000, 30_000)).toBe(50);
   });
+
+  it('applies the dress-code multiplier to correct answers only', () => {
+    const base = scoreAnswer({ correct: true, msLeft: 0, streakBefore: 0, boss: false });
+    expect(scoreAnswer({ correct: true, msLeft: 0, streakBefore: 0, boss: false, dress: 0.85 }).points).toBe(
+      Math.round(base.points * 0.85),
+    );
+    expect(scoreAnswer({ correct: false, msLeft: 0, streakBefore: 0, boss: false, dress: 1.1 }).points).toBe(0);
+  });
 });

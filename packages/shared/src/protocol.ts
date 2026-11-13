@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { avatarSchema, type Avatar } from './avatar';
 import type { PublicCard } from './cards';
+import { PHOTO_MAX_CHARS } from './config';
 
 /** Socket.IO event names (docs/04-architecture.md §4). */
 export const EV = {
@@ -17,6 +19,12 @@ export const EV = {
   playerAnswer: 'player:answer',
   playerPowerUp: 'player:powerUp',
   playerResults: 'player:results',
+  /** Lobby: save the character; sit = walk to your seat. */
+  playerAvatar: 'player:avatar',
+  /** Lobby: the opt-in badge photo (null deletes it). */
+  playerPhoto: 'player:photo',
+  /** Seats, characters and what is on each laptop screen, for the 3D table. */
+  roomTable: 'room:table',
   roomPlayers: 'room:players',
   roundStarted: 'round:started',
   roundEnded: 'round:ended',
@@ -40,6 +48,14 @@ export const schemas = {
     order: z.array(z.number().int().min(0).max(9)).max(10).optional(),
   }),
   playerPowerUp: z.object({ type: z.enum(['plus5', 'fifty']) }),
+  playerAvatar: z.object({ avatar: avatarSchema, sit: z.boolean() }),
+  playerPhoto: z.object({
+    photo: z
+      .string()
+      .max(PHOTO_MAX_CHARS)
+      .regex(/^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/)
+      .nullable(),
+  }),
 };
 
 /** lobby → round → break → round → … → ended */
@@ -58,16 +74,47 @@ export type RoundInfo = {
   title: string;
   subtitle: string;
   cardsInRound: number;
+  /** Deck index of the round's first card. */
+  startIndex: number;
+  /** What the boss says when he walks in. */
+  boss: string[];
 };
+
+/** The face pasted on a hire card: a classmate's opt-in badge photo, or their character. */
+export type CandidateFace = { photo?: string; avatar: Avatar };
+
+/** What a laptop screen at the table shows (neighbours can peek). */
+export type DeskState = {
+  cardIndex: number;
+  state: 'idle' | 'thinking' | 'answered';
+  /** The option picked on the current card, once answered (null: timed out or an order card). */
+  pick?: number | null;
+};
+
+export type Seat = {
+  seat: number;
+  name: string;
+  avatar: Avatar;
+  /** Walked to the table (players still in the wardrobe are standing at the door). */
+  seated: boolean;
+  score: number;
+  streak: number;
+  connected: boolean;
+  desk: DeskState;
+};
+export type Table = { seats: Seat[] };
 
 export type CardPayload = {
   card: PublicCard;
   /** Index in the whole deck. */
   index: number;
   total: number;
-  /** Index inside the round (0..7). */
+  /** Index inside the round (0..roundSize-1). */
   roundIndex: number;
+  roundSize: number;
   round: number;
+  /** hire cards only. */
+  face?: CandidateFace;
   /** The last card of a round: double points. */
   boss: boolean;
   timeLimitMs: number;
@@ -115,7 +162,7 @@ export type ResultRow = {
   points: number;
 };
 
-export type LeaderRow = { name: string; score: number; isMe: boolean; rank: number; delta?: number };
+export type LeaderRow = { name: string; score: number; isMe: boolean; rank: number; delta?: number; avatar?: Avatar };
 
 export type Results = {
   score: number;
@@ -134,7 +181,7 @@ export type Results = {
   fastestMs?: number;
 };
 
-export type RankingEntry = { name: string; score: number };
+export type RankingEntry = { name: string; score: number; avatar?: Avatar };
 export type Ranking = {
   top5: RankingEntry[];
   /** Players done with the current round. */
@@ -177,7 +224,8 @@ export type HostRoundBoard = {
   rounds: number;
   title: string;
   nextTitle?: string;
-  leaders: (RankingEntry & { rank: number; delta: number })[];
+  /** Ranked now, with where each player stood when the round started (for the overtaking animation). */
+  leaders: (RankingEntry & { rank: number; delta: number; prevScore: number; prevRank: number; streak: number })[];
   /** % of answers in this round that were right. */
   accuracy: number;
   hardest?: HardestCard;
@@ -202,6 +250,10 @@ export type PlayerState = {
   playerCount: number;
   total: number;
   roundInfo?: RoundInfo;
+  seat: number;
+  avatar: Avatar;
+  seated: boolean;
+  hasPhoto: boolean;
   score: number;
   streak: number;
   /** One entry per card up to the current one (index = deck index); skipped cards are false. */
@@ -216,6 +268,7 @@ export type PlayerState = {
   /** Done with this round (waiting for others, or in the break). */
   summary?: RoundSummary;
   results?: Results;
+  table?: Table;
 };
 
 export type HostState = {
@@ -232,9 +285,10 @@ export type HostState = {
   serverNow: number;
   board?: HostRoundBoard;
   final?: HostFinal;
+  table: Table;
 };
 
-export type JoinAck = { playerId: string; token: string; status: RoomStatus; playerCount: number };
+export type JoinAck = { playerId: string; token: string; status: RoomStatus; playerCount: number; seat: number };
 /** waiting: this round is done for you; the summary arrives with round:ended. */
 export type NextCardAck = CardPayload | { done: true } | { waiting: true; summary: RoundSummary };
 export type PowerUpAck = { extraMs?: number; removed?: number[]; powerUps: PowerUps };

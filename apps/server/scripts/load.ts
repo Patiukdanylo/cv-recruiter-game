@@ -1,7 +1,8 @@
 /**
- * Load test: 1 host + N players play all 3 rounds against a running server.
+ * Load test: 1 host + N players dress up, sit down and play every round against a running server.
  * Usage: pnpm load [url] [players]  (runs apps/server/scripts/load.ts)   (defaults: http://localhost:3001, 40)
  */
+import { randomAvatar } from '@cv/shared';
 import { io, type Socket } from 'socket.io-client';
 
 const URL = process.argv[2] ?? 'http://localhost:3001';
@@ -37,9 +38,12 @@ async function main() {
     Array.from({ length: N }, async (_, i) => {
       const s = await connect();
       await timed(s, 'player:join', { code: room.code, name: `${NAMES[i % NAMES.length]} ${String.fromCharCode(65 + Math.floor(i / 10))}` });
+      await timed(s, 'player:avatar', { avatar: randomAvatar(), sit: true });
       return s;
     }),
   );
+  let tables = 0;
+  host.on('room:table', () => (tables += 1));
   const ended = new Promise<Any>((r) => host.once('game:ended', r));
   // The host starts the next round 1 s after each break begins.
   host.on('round:ended', async () => {
@@ -78,6 +82,7 @@ async function main() {
   const sorted = [...latencies].sort((a, b) => a - b);
   const pct = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))]!.toFixed(1);
   console.log(`game took ${((performance.now() - t0) / 1000).toFixed(1)} s, ${latencies.length} requests`);
+  console.log(`room:table broadcasts to the host: ${tables} (throttled)`);
   console.log(`ack latency ms  p50 ${pct(50)}  p95 ${pct(95)}  max ${pct(100)}`);
   console.log(final ? `game ended ✓ podium: ${final.podium.map((p: Any) => `${p.name} ${p.score}`).join(', ')}` : '✗ game:ended not received');
   [host, ...players].forEach((s) => s.disconnect());

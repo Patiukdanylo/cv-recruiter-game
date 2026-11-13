@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { roundOffsets } from '@cv/shared';
 import { startTestServer, waitFor } from './testkit';
 
 let env: Awaited<ReturnType<typeof startTestServer>>;
@@ -27,7 +28,7 @@ describe('game over sockets', () => {
     expect(await res.json()).toMatchObject({ ok: true });
   });
 
-  it('plays 3 rounds for 2 players with a break board between them', async () => {
+  it('plays all 5 rounds for 2 players with a break board between them', async () => {
     const { host, room, players } = await lobbyWith(['Mila', 'Daan']);
     expect(room.joinUrl).toBe(`http://class.test/?code=${room.code}`);
     const [mila, daan] = players;
@@ -38,8 +39,11 @@ describe('game over sockets', () => {
 
     const hostEnded = waitFor<{ podium: { name: string }[]; mostMissed: unknown[]; accuracy: number }>(host, 'game:ended');
     const milaEnded = waitFor<{ results: { rank: number } }>(mila!.s, 'game:ended');
+    const at = roundOffsets(env.content);
+    const rounds = env.content.rounds.length;
+    const total = at.at(-1)!;
 
-    for (let r = 0; r < 3; r++) {
+    for (let r = 0; r < rounds; r++) {
       const hostBreak = waitFor<{ board: { round: number; leaders: { name: string }[]; hardest?: unknown } }>(
         host,
         'round:ended',
@@ -48,7 +52,8 @@ describe('game over sockets', () => {
         mila!.s,
         'round:ended',
       );
-      for (let i = r * 8; i < r * 8 + 8; i++) {
+      for (let i = at[r]!; i < at[r + 1]!; i++) {
+        const last = i === at[r + 1]! - 1;
         for (const [p, right] of [
           [mila!, true],
           [daan!, i % 2 === 0],
@@ -57,8 +62,11 @@ describe('game over sockets', () => {
           expect(next.ok).toBe(true);
           expect(next.index).toBe(i);
           expect(next.round).toBe(r);
-          expect(next.roundIndex).toBe(i - r * 8);
-          expect(next.boss).toBe(i % 8 === 7);
+          expect(next.roundIndex).toBe(i - at[r]!);
+          expect(next.roundSize).toBe(at[r + 1]! - at[r]!);
+          expect(next.boss).toBe(last);
+          // Hire cards carry the other player's face (their character: nobody took a badge photo).
+          if (next.card.kind === 'hire') expect(next.face.avatar).toBeDefined();
           expect(next.card).not.toHaveProperty('answer');
           expect(next.card).not.toHaveProperty('order');
           expect(JSON.stringify(next.card)).not.toContain('"flag"');
@@ -66,20 +74,21 @@ describe('game over sockets', () => {
           const res = await env.call(p.s, 'player:answer', env.answerFor(next.card.id, right));
           expect(res.ok).toBe(true);
           expect(res.result.correct).toBe(right);
-          expect(res.result.roundLast).toBe(i % 8 === 7);
+          expect(res.result.roundLast).toBe(last);
         }
         // Mila waits for Daan at the end of the round.
-        if (i % 8 === 7 && r < 2) {
+        if (last && r < rounds - 1) {
           const wait = await env.call(mila!.s, 'player:nextCard');
           expect(wait).toMatchObject({ ok: true, waiting: true });
         }
       }
-      if (r < 2) {
-        const board = (await hostBreak).board;
+      if (r < rounds - 1) {
+        const board = (await hostBreak).board as { round: number; leaders: { name: string; prevScore: number }[]; hardest?: unknown };
         expect(board.round).toBe(r);
         expect(board.leaders.map((l) => l.name)).toEqual(['Mila', 'Daan']);
         expect(board.hardest).toBeDefined();
-        expect((await milaBreak).summary).toMatchObject({ round: r, roundCorrect: 8, rank: 1 });
+        expect((await milaBreak).summary).toMatchObject({ round: r, roundCorrect: at[r + 1]! - at[r]!, rank: 1 });
+        if (r > 0) expect(board.leaders[0]!.prevScore).toBeGreaterThan(0);
         expect((await env.call(mila!.s, 'player:nextCard')).waiting).toBe(true);
         expect((await env.call(host, 'host:nextRound', room)).status).toBe('round');
       }
@@ -88,12 +97,12 @@ describe('game over sockets', () => {
     const final = await hostEnded;
     expect((await env.call(mila!.s, 'player:nextCard')).done).toBe(true);
     const results = await env.call(mila!.s, 'player:results');
-    expect(results.results).toMatchObject({ correctCount: 24, total: 24, rank: 1, playerCount: 2 });
+    expect(results.results).toMatchObject({ correctCount: total, total, rank: 1, playerCount: 2 });
     expect(results.results.missedConcepts).toEqual([]);
 
     expect(final.podium.map((p) => p.name)).toEqual(['Mila', 'Daan']);
     expect(final.mostMissed).toHaveLength(3);
-    expect(final.accuracy).toBe(75);
+    expect(final.accuracy).toBe(Math.round((100 * (total + Math.ceil(total / 2))) / (2 * total)));
     expect((await milaEnded).results.rank).toBe(1);
   });
 
@@ -168,7 +177,8 @@ describe('game over sockets', () => {
       cardId: next.card.id,
       choice: env.answerOf(next.card.id),
     });
-    expect(res.result).toMatchObject({ timedOut: false, correct: true, points: 100 });
+    // Default outfit is shorts + t-shirt: dress code ×0.85.
+    expect(res.result).toMatchObject({ timedOut: false, correct: true, points: 85 });
   });
 
   it('rejects a second answer to the same card', async () => {
@@ -254,7 +264,40 @@ describe('game over sockets', () => {
     const { results } = await ended;
     expect(results.correctCount).toBe(1);
     expect(results.rows.filter((r) => r.answered)).toHaveLength(1);
-    expect(results.rows).toHaveLength(24);
+    expect(results.rows).toHaveLength(roundOffsets(env.content).at(-1)!);
+  });
+
+  it('seats players, saves characters, applies the dress code and keeps photos only during the game', async () => {
+    const { host, room, players } = await lobbyWith(['Mila', 'Daan']);
+    const [mila, daan] = players;
+    expect([mila!.seat, daan!.seat]).toEqual([0, 1]);
+    const suit = { skin: 2, hair: 'bun', hairColor: 0, top: 'blazer', topColor: 1, bottom: 'trousers', bottomColor: 1, extra: 'tie', face: 'grin' };
+    const table = waitFor<{ seats: { name: string; seated: boolean; avatar: { top: string } }[] }>(host, 'room:table');
+    expect(await env.call(mila!.s, 'player:avatar', { avatar: suit, sit: true })).toMatchObject({ ok: true, seated: true });
+    expect((await table).seats.find((s) => s.name === 'Mila')).toMatchObject({ seated: true, avatar: { top: 'blazer' } });
+    expect((await env.call(mila!.s, 'player:avatar', { avatar: { ...suit, top: 'cape' }, sit: true })).ok).toBe(false);
+
+    const photo = 'data:image/jpeg;base64,' + 'A'.repeat(400);
+    expect(await env.call(daan!.s, 'player:photo', { photo })).toMatchObject({ ok: true, hasPhoto: true });
+    expect((await env.call(daan!.s, 'player:photo', { photo: 'javascript:alert(1)' })).ok).toBe(false);
+
+    await env.call(host, 'host:start', room);
+    const first = await env.call(mila!.s, 'player:nextCard');
+    const res = await env.call(mila!.s, 'player:answer', env.answerFor(first.card.id));
+    // Blazer + suit trousers + tie: +4 dress points, capped at +2 → ×1.10.
+    expect(res.result.points).toBe(Math.round(150 * 1.1));
+
+    // Jump to the finale: the hire card shows Daan's badge photo to Mila.
+    for (let r = 0; r < env.content.rounds.length - 1; r++) {
+      await env.call(host, 'host:endRound', room);
+      await env.call(host, 'host:nextRound', room);
+    }
+    const hire = await env.call(mila!.s, 'player:nextCard');
+    expect(hire.card.kind).toBe('hire');
+    expect(hire.face.photo).toBe(photo);
+    await env.call(host, 'host:end', room);
+    const state = await env.call(daan!.s, 'player:resume', { code: room.code, token: daan!.token });
+    expect(state.hasPhoto).toBe(false);
   });
 
   it('answers "done" (not an error) to a next-card call after the game ended', async () => {

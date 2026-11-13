@@ -1,8 +1,9 @@
 // Every game number lives here (docs/01-product.md §7, docs/04-architecture.md).
-/** 3 rounds of 8 cards; the leaderboard shows between rounds. */
-export const ROUNDS = 3;
-export const CARDS_PER_ROUND = 8;
-export const DECK_SIZE = ROUNDS * CARDS_PER_ROUND;
+/** Rounds come from cards.json (sizes may differ); the leaderboard shows between rounds. */
+export const ROUNDS_MIN = 3;
+export const ROUNDS_MAX = 6;
+export const ROUND_CARDS_MIN = 3;
+export const ROUND_CARDS_MAX = 10;
 /** Default time per card; some kinds need longer to read (see TIME_BY_KIND). */
 export const TIME_PER_CARD_MS = 20_000;
 export const TIME_BY_KIND = {
@@ -14,7 +15,13 @@ export const TIME_BY_KIND = {
   rewrite: 25_000,
   count: 30_000,
   order: 30_000,
+  /** The AI screener needs a moment to watch the scan. */
+  ats: 30_000,
+  /** The finale: a whole CV to read. */
+  hire: 35_000,
 } as const;
+/** How long the boss talks at the start of a round before the first card (clients skip it on resume). */
+export const BOSS_INTRO_MS = 9_000;
 /** Network grace before a late answer counts as a time-out. */
 export const GRACE_MS = 300;
 /** The server closes an unanswered card this long after its deadline. */
@@ -30,6 +37,9 @@ export const POINTS = {
   streakCap: 5,
   bossMultiplier: 2,
 } as const;
+
+/** Badge photos: small JPEG data URLs, kept in memory only and deleted when the game ends. */
+export const PHOTO_MAX_CHARS = 90_000;
 
 export const POWER_UPS = { plus5: 1, fifty: 1 } as const;
 

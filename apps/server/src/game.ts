@@ -1,15 +1,19 @@
 import {
   AUTO_CLOSE_MS,
-  CARDS_PER_ROUND,
   GRACE_MS,
   PLUS5_MS,
   answerCount,
+  dressMultiplier,
   fiftyAllowed,
+  roundOffsets,
   scoreAnswer,
   timeFor,
   toPublicCard,
   type AnswerResult,
+  type Avatar,
   type Card,
+  type CandidateFace,
+  type DeskState,
   type CardFile,
   type CardPayload,
   type HardestCard,
@@ -26,6 +30,7 @@ import {
   type RoomPlayers,
   type RoundInfo,
   type RoundSummary,
+  type Table,
 } from '@cv/shared';
 import type { Answer, Current, Player, Room } from './rooms';
 
@@ -42,6 +47,8 @@ const sameOrder = (a: number[] | undefined, b: number[] | undefined) =>
 export class Game {
   readonly cards: Map<string, Card>;
   private conceptNames: Map<number, string>;
+  /** Deck index where each round starts, plus the deck length: [0, 8, 16, …]. */
+  private offsets: number[];
 
   constructor(
     readonly content: CardFile,
@@ -49,6 +56,7 @@ export class Game {
   ) {
     this.cards = new Map(content.cards.map((c) => [c.id, c]));
     this.conceptNames = new Map(content.concepts.map((c) => [c.id, c.name]));
+    this.offsets = roundOffsets(content);
   }
 
   get rounds() {
@@ -67,13 +75,26 @@ export class Game {
 
   // ---------- rounds ----------
 
-  roundStart = (r: number) => r * CARDS_PER_ROUND;
-  roundEnd = (r: number) => (r + 1) * CARDS_PER_ROUND;
-  roundOf = (index: number) => Math.floor(index / CARDS_PER_ROUND);
+  roundStart = (r: number) => this.offsets[r] ?? this.offsets.at(-1)!;
+  roundEnd = (r: number) => this.offsets[r + 1] ?? this.offsets.at(-1)!;
+  roundSize = (r: number) => this.roundEnd(r) - this.roundStart(r);
+  roundOf = (index: number) => {
+    let r = 0;
+    while (r < this.rounds - 1 && index >= this.offsets[r + 1]!) r += 1;
+    return r;
+  };
 
   roundInfo(r: number): RoundInfo {
     const round = this.content.rounds[r]!;
-    return { round: r, rounds: this.rounds, title: round.title, subtitle: round.subtitle, cardsInRound: CARDS_PER_ROUND };
+    return {
+      round: r,
+      rounds: this.rounds,
+      title: round.title,
+      subtitle: round.subtitle,
+      cardsInRound: this.roundSize(r),
+      startIndex: this.roundStart(r),
+      boss: round.boss,
+    };
   }
 
   /** Done with the current round: every card of it played or skipped. */
@@ -95,6 +116,12 @@ export class Game {
 
   private snapshotRanks(room: Room) {
     room.roundRanks = new Map(this.ranked(room).map((p, i) => [p.id, i + 1]));
+    room.roundScores = new Map([...room.players.values()].map((p) => [p.id, p.score]));
+  }
+
+  /** Photos only live as long as the game: gone once it ends. */
+  private dropPhotos(room: Room) {
+    for (const p of room.players.values()) p.photo = undefined;
   }
 
   start(room: Room, now: number) {
@@ -126,6 +153,7 @@ export class Game {
     if (room.round >= this.rounds - 1) {
       room.status = 'ended';
       room.endedAt = now;
+      this.dropPhotos(room);
       return true;
     }
     room.status = 'break';
@@ -162,6 +190,69 @@ export class Game {
     for (const p of room.players.values()) if (p.current) this.record(room, p, null, undefined, now);
     room.status = 'ended';
     room.endedAt = now;
+    this.dropPhotos(room);
+  }
+
+  // ---------- characters and the table ----------
+
+  setAvatar(room: Room, player: Player, avatar: Avatar, sit: boolean) {
+    // Once you sit down in a running game the outfit (and its score multiplier) is locked.
+    if (player.seated && room.status !== 'lobby') throw new GameError('Your outfit is locked once the game has started.');
+    player.avatar = { ...avatar };
+    if (sit) player.seated = true;
+  }
+
+  setPhoto(room: Room, player: Player, photo: string | null) {
+    if (room.status === 'ended') throw new GameError('The game has ended.');
+    player.photo = photo ?? undefined;
+  }
+
+  /** What each laptop at the table shows: thinking on card n, or the pick once answered. */
+  desk(room: Room, p: Player): DeskState {
+    if (room.status !== 'round') return { cardIndex: p.cardIndex, state: 'idle' };
+    if (p.current) return { cardIndex: p.cardIndex, state: 'thinking' };
+    const a = p.answers.at(-1);
+    if (a && !a.skipped && p.cardIndex > this.roundStart(room.round))
+      return { cardIndex: p.cardIndex - 1, state: 'answered', pick: a.choice };
+    return { cardIndex: p.cardIndex, state: 'idle' };
+  }
+
+  table(room: Room): Table {
+    return {
+      seats: [...room.players.values()]
+        .sort((a, b) => a.seat - b.seat)
+        .map((p) => ({
+          seat: p.seat,
+          name: p.name,
+          avatar: p.avatar,
+          seated: p.seated,
+          score: p.score,
+          streak: p.streak,
+          connected: p.connected,
+          desk: this.desk(room, p),
+        })),
+    };
+  }
+
+  /** A classmate's face for a hire card: someone with a badge photo first, not yourself, not twice. */
+  private pickFace(room: Room, player: Player): string {
+    const others = [...room.players.values()].filter((p) => p !== player);
+    const pool = (xs: Player[]) => {
+      const fresh = xs.filter((p) => !player.facesSeen.includes(p.id));
+      return fresh.length ? fresh : xs;
+    };
+    const withPhoto = pool(others.filter((p) => p.photo));
+    const choices = withPhoto.length ? withPhoto : pool(others);
+    const pick = choices.length ? choices[Math.floor(this.random() * choices.length)]! : player;
+    player.facesSeen.push(pick.id);
+    return pick.id;
+  }
+
+  private face(room: Room, cur: Current): CandidateFace | undefined {
+    if (!cur.faceOf) return undefined;
+    const p = room.players.get(cur.faceOf);
+    if (!p) return undefined;
+    return { photo: p.photo, avatar: p.avatar };
   }
 
   // ---------- cards and timing ----------
@@ -178,7 +269,9 @@ export class Game {
       index,
       total: room.deck.length,
       roundIndex: index - this.roundStart(round),
+      roundSize: this.roundSize(round),
       round,
+      face: this.face(room, cur),
       boss: index === this.roundEnd(round) - 1,
       timeLimitMs: timeFor(card.kind),
       msLeft: Math.max(0, this.deadline(cur) - now),
@@ -206,6 +299,7 @@ export class Game {
       return { waiting: true, summary: this.summary(room, player) };
     const cardId = room.deck[player.cardIndex]!;
     player.current = { cardId, sentAt: now, extraMs: 0, removed: [] };
+    if (this.card(cardId).kind === 'hire') player.current.faceOf = this.pickFace(room, player);
     return this.payload(room, player, player.current, now);
   }
 
@@ -249,6 +343,7 @@ export class Game {
       streakBefore: player.streak,
       boss: index === this.roundEnd(round) - 1,
       limitMs: timeFor(card.kind),
+      dress: dressMultiplier(player.avatar),
     });
 
     const answer: Answer = {
@@ -345,7 +440,7 @@ export class Game {
           ? ranked.filter((p) => this.roundDone(room, p)).length
           : ranked.length;
     return {
-      top5: ranked.slice(0, 5).map((p) => ({ name: p.name, score: p.score })),
+      top5: ranked.slice(0, 5).map((p) => ({ name: p.name, score: p.score, avatar: p.avatar })),
       finished,
       playerCount: ranked.length,
       round: room.round,
@@ -366,6 +461,7 @@ export class Game {
       isMe: p === player,
       rank: i + 1,
       delta: (room.roundRanks.get(p.id) ?? i + 1) - (i + 1),
+      avatar: p.avatar,
     }));
     const top5 = rows.slice(0, 5);
     const mine = player ? rows[ranked.indexOf(player)] : undefined;
@@ -382,7 +478,7 @@ export class Game {
       title: this.content.rounds[r]!.title,
       roundScore: played.reduce((s, a) => s + a.points, 0),
       roundCorrect: played.filter((a) => a.correct).length,
-      roundTotal: CARDS_PER_ROUND,
+      roundTotal: this.roundSize(r),
       score: player.score,
       rank: mine?.rank ?? rows.length,
       delta: mine?.delta ?? 0,
@@ -428,6 +524,7 @@ export class Game {
         pctCorrect: pct(worst.right, worst.seen),
       };
     }
+    const ranked = this.ranked(room);
     const { rows } = this.leaders(room);
     const climber = rows.reduce<LeaderRow | undefined>(
       (best, row) => ((row.delta ?? 0) > (best?.delta ?? 0) ? row : best),
@@ -438,7 +535,16 @@ export class Game {
       rounds: this.rounds,
       title: this.content.rounds[r]!.title,
       nextTitle: this.content.rounds[r + 1]?.title,
-      leaders: rows.slice(0, 8).map(({ name, score, rank, delta }) => ({ name, score, rank, delta: delta ?? 0 })),
+      leaders: rows.slice(0, 10).map(({ name, score, rank, delta, avatar }, i) => ({
+        name,
+        score,
+        rank,
+        delta: delta ?? 0,
+        avatar,
+        prevScore: room.roundScores.get(ranked[i]!.id) ?? 0,
+        prevRank: room.roundRanks.get(ranked[i]!.id) ?? rank,
+        streak: ranked[i]!.streak,
+      })),
       accuracy: pct(right, seen),
       hardest,
       climber: climber ? { name: climber.name, delta: climber.delta ?? 0 } : undefined,
@@ -510,7 +616,7 @@ export class Game {
     return {
       podium: this.ranked(room)
         .slice(0, 3)
-        .map((p) => ({ name: p.name, score: p.score })),
+        .map((p) => ({ name: p.name, score: p.score, avatar: p.avatar })),
       mostMissed,
       talk: this.content.talk,
       playerCount: room.players.size,
@@ -527,6 +633,10 @@ export class Game {
       playerCount: room.players.size,
       total: room.deck.length,
       roundInfo: room.status === 'lobby' ? undefined : this.roundInfo(room.round),
+      seat: player.seat,
+      avatar: player.avatar,
+      seated: player.seated,
+      hasPhoto: !!player.photo,
       score: player.score,
       streak: player.streak,
       history: player.answers.map((a) => a.correct),

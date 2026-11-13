@@ -80,6 +80,11 @@
         "cv-skills-percent",
         "cv-typo",
         "app-verdict-reject"
+      ],
+      "boss": [
+        "Morning, team. I'm Mr. Kestrel, head of talent.",
+        "A stack of CVs, about seven seconds each. Spot what a recruiter sees first.",
+        "Round 1: First screening. Go!"
       ]
     },
     {
@@ -94,6 +99,11 @@
         "cv-student-job",
         "cv-ats-keyword",
         "app-verdict-invite"
+      ],
+      "boss": [
+        "Coffee break's over, people.",
+        "Anyone can write 'hard-working'. I want proof: action verbs, numbers, real skills.",
+        "Round 2: Proof, not promises."
       ]
     },
     {
@@ -108,6 +118,42 @@
         "cv-volunteer",
         "cl-rewrite-closing",
         "app-verdict-final"
+      ],
+      "boss": [
+        "The sun is going down and the cover letters keep coming.",
+        "Find the copy-paste letters, the typos and the party emails.",
+        "Round 3: The cover letter."
+      ]
+    },
+    {
+      "title": "The AI screener",
+      "subtitle": "How software reads your CV before a human does",
+      "boss": [
+        "Bad news: before any of us reads a CV, a robot does.",
+        "Watch our AI screener scan each CV and work out why it gives that score.",
+        "Round 4: The AI screener."
+      ],
+      "cards": [
+        "ats-columns",
+        "ats-keywords",
+        "ats-acronym",
+        "ats-stuffing",
+        "ats-image"
+      ]
+    },
+    {
+      "title": "Hire or reject",
+      "subtitle": "Whole CVs, 35 seconds, your call",
+      "boss": [
+        "Last round. Whole CVs, real decisions.",
+        "Some candidates look... strangely familiar. Judge the CV, not the face.",
+        "Hire or reject. The last one counts double. Good luck!"
+      ],
+      "cards": [
+        "hire-noor",
+        "hire-jasper",
+        "hire-elif",
+        "hire-mark"
       ]
     }
   ],
@@ -1020,6 +1066,483 @@
         11
       ],
       "takeaway": "No IT job yet, but education first, a measured project and a tailored letter: invite."
+    },
+    {
+      "id": "ats-columns",
+      "kind": "ats",
+      "docType": "cv",
+      "section": "AI scan",
+      "candidate": {
+        "name": "Lena Vogel",
+        "applyingFor": "Junior Front-end Developer, Pixelhaven"
+      },
+      "rows": [
+        {
+          "text": "✦ LENA VOGEL ✦ creative developer ☎ ✉ ⌂"
+        },
+        {
+          "label": "Sidebar",
+          "text": "React ★★★★☆ · TypeScript ★★★☆☆ · CSS ▰▰▰▱▱"
+        },
+        {
+          "label": "Experience",
+          "text": "Built a booking site in React for 3 restaurants; bookings up 22%."
+        },
+        {
+          "label": "Right column",
+          "text": "Education: HBO-ICT, Fontys, 2024 · Git · REST APIs"
+        }
+      ],
+      "ats": {
+        "job": "Junior Front-end Developer",
+        "keywords": [
+          "React",
+          "TypeScript",
+          "CSS",
+          "Git",
+          "REST API"
+        ],
+        "found": [
+          "React"
+        ],
+        "read": [
+          "garbled",
+          "garbled",
+          "ok",
+          "lost"
+        ],
+        "score": 21
+      },
+      "prompt": "The screener gave Lena 21%. What cost her the most?",
+      "options": [
+        "Not enough years of experience",
+        "Her two-column layout with icons and skill bars",
+        "Her name isn't in bold",
+        "Sending a PDF instead of Word"
+      ],
+      "answer": 1,
+      "concepts": [
+        8,
+        14
+      ],
+      "takeaway": "Screeners read top to bottom, left to right. Columns, icons and skill bars come out as noise, so the keywords in them never count."
+    },
+    {
+      "id": "ats-keywords",
+      "kind": "ats",
+      "docType": "cv",
+      "section": "AI scan",
+      "candidate": {
+        "name": "Thijs Bakker",
+        "applyingFor": "Junior Data Analyst, Northwind Retail"
+      },
+      "rows": [
+        {
+          "label": "Experience",
+          "text": "Made reports with databases and some coding for the sales team."
+        },
+        {
+          "label": "Experience",
+          "text": "Visualised sales numbers so managers could see trends."
+        },
+        {
+          "label": "Skills",
+          "text": "Excel · data stuff · teamwork"
+        }
+      ],
+      "ats": {
+        "job": "Junior Data Analyst",
+        "keywords": [
+          "SQL",
+          "Python",
+          "Power BI",
+          "dashboards",
+          "stakeholders"
+        ],
+        "found": [],
+        "read": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "score": 12
+      },
+      "prompt": "Every line was read fine, yet Thijs scored 12%. Best fix?",
+      "options": [
+        "Add a professional photo",
+        "Make the CV two pages longer",
+        "Use the job ad's exact words: SQL, Python, Power BI",
+        "Use a bigger font"
+      ],
+      "answer": 2,
+      "concepts": [
+        14,
+        3
+      ],
+      "takeaway": "Screeners match words, not meaning. If you used SQL and Power BI, write SQL and Power BI, not 'databases and coding'."
+    },
+    {
+      "id": "ats-acronym",
+      "kind": "ats",
+      "docType": "cv",
+      "section": "AI scan",
+      "candidate": {
+        "name": "Priya Raman",
+        "applyingFor": "Junior DevOps Engineer, Cloudbridge"
+      },
+      "rows": [
+        {
+          "label": "Skills",
+          "text": "JS · K8s · GH Actions · Docker"
+        },
+        {
+          "label": "Internship",
+          "text": "Moved 6 services to K8s; deploy time from 40 to 8 minutes."
+        }
+      ],
+      "ats": {
+        "job": "Junior DevOps Engineer",
+        "keywords": [
+          "JavaScript",
+          "Kubernetes",
+          "CI/CD",
+          "Docker"
+        ],
+        "found": [
+          "Docker"
+        ],
+        "read": [
+          "ok",
+          "ok"
+        ],
+        "score": 25
+      },
+      "prompt": "Priya knows all four skills. Why did she miss three of them?",
+      "options": [
+        "The screener doesn't know JS = JavaScript or K8s = Kubernetes",
+        "She listed too many skills",
+        "Docker is out of date",
+        "Skills belong in the cover letter"
+      ],
+      "answer": 0,
+      "concepts": [
+        14,
+        13
+      ],
+      "takeaway": "Write the full term at least once: JavaScript (JS), Kubernetes (K8s), CI/CD (GitHub Actions)."
+    },
+    {
+      "id": "ats-stuffing",
+      "kind": "ats",
+      "docType": "cv",
+      "section": "AI scan",
+      "candidate": {
+        "name": "Bram de Groot",
+        "applyingFor": "Junior Cloud Engineer, Skyward"
+      },
+      "rows": [
+        {
+          "label": "Experience",
+          "text": "Barista, Coffee Corner, 2022–2024"
+        },
+        {
+          "label": "Hidden white text, 4 pt",
+          "text": "Python Python AWS Java SQL Kubernetes AWS Python"
+        },
+        {
+          "label": "Education",
+          "text": "HBO-ICT, year 2"
+        }
+      ],
+      "ats": {
+        "job": "Junior Cloud Engineer",
+        "keywords": [
+          "Python",
+          "AWS",
+          "Java",
+          "SQL"
+        ],
+        "found": [
+          "Python",
+          "AWS",
+          "Java",
+          "SQL"
+        ],
+        "read": [
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "score": 96
+      },
+      "prompt": "Bram hid keywords in white text and scored 96%. What happens next?",
+      "options": [
+        "He's hired automatically",
+        "He gets a coding test straight away",
+        "Nothing, nobody checks",
+        "A recruiter opens it, finds no proof, and rejects him"
+      ],
+      "answer": 3,
+      "concepts": [
+        14,
+        9
+      ],
+      "takeaway": "Keyword stuffing beats the robot and loses the human. A score only gets you read; proof gets you invited."
+    },
+    {
+      "id": "ats-image",
+      "kind": "ats",
+      "docType": "cv",
+      "section": "AI scan",
+      "candidate": {
+        "name": "Yusuf Demir",
+        "applyingFor": "Junior UX Designer, Studio Lumen"
+      },
+      "rows": [
+        {
+          "text": "Yusuf Demir · Junior UX Designer"
+        },
+        {
+          "label": "Skills",
+          "text": "Figma · user research · prototyping · accessibility"
+        },
+        {
+          "label": "Project",
+          "text": "Redesigned the student app; sign-ups up 18%."
+        }
+      ],
+      "ats": {
+        "job": "Junior UX Designer",
+        "keywords": [
+          "Figma",
+          "user research",
+          "prototyping",
+          "accessibility"
+        ],
+        "found": [],
+        "read": [
+          "lost",
+          "lost",
+          "lost"
+        ],
+        "score": 0
+      },
+      "prompt": "Yusuf's beautiful Canva CV scored 0%. Why?",
+      "options": [
+        "Designers can't pass screeners",
+        "It was exported as one big image, so there's no text to read",
+        "The screener only reads Word files",
+        "He applied too late"
+      ],
+      "answer": 1,
+      "concepts": [
+        8,
+        14
+      ],
+      "takeaway": "If you can't select the text in your PDF, neither can the screener. Export with real text."
+    },
+    {
+      "id": "hire-noor",
+      "kind": "hire",
+      "docType": "cv",
+      "section": "Full CV",
+      "candidate": {
+        "name": "Noor El Amrani",
+        "applyingFor": "Junior Full-stack Developer, Kestrel Labs"
+      },
+      "rows": [],
+      "cv": {
+        "headline": "Junior Full-stack Developer",
+        "contact": "noor.elamrani@gmail.com · +31 6 1234 5678 · github.com/noorea",
+        "profile": "HBO-ICT graduate who builds web apps people actually use. Looking to grow at Kestrel Labs on your hiring platform.",
+        "experience": [
+          {
+            "title": "Software intern",
+            "place": "Rivet Systems, Eindhoven",
+            "when": "Feb 2025 – Jul 2025",
+            "bullets": [
+              "Built a React dashboard used by 40 support staff daily",
+              "Cut API response time by 35% with SQL indexes"
+            ]
+          },
+          {
+            "title": "Student job: tutor",
+            "place": "Fontys ICT",
+            "when": "2023 – 2025",
+            "bullets": [
+              "Coached 12 first-years in Java; 11 passed the exam"
+            ]
+          }
+        ],
+        "education": [
+          "HBO-ICT Software Engineering, Fontys, 2025"
+        ],
+        "skills": "JavaScript (TypeScript, React) · Java · SQL · Git · Docker · English C1, Dutch B2"
+      },
+      "prompt": "Hire Noor as Junior Full-stack Developer?",
+      "options": [
+        "Reject",
+        "Hire"
+      ],
+      "answer": 1,
+      "concepts": [
+        3,
+        6
+      ],
+      "takeaway": "Tailored profile, numbers as proof, clean layout: hire. And notice you judged the CV, not the face."
+    },
+    {
+      "id": "hire-jasper",
+      "kind": "hire",
+      "docType": "cv",
+      "section": "Full CV",
+      "candidate": {
+        "name": "Jasper Smit",
+        "applyingFor": "Junior Full-stack Developer, Kestrel Labs"
+      },
+      "rows": [],
+      "cv": {
+        "headline": "Hard-working team player",
+        "contact": "jaspertheking99@hotmail.com · 06-12345678",
+        "profile": "I am a hard-working team player who is passionate about synergy and always gives 110%.",
+        "experience": [
+          {
+            "title": "Employee",
+            "place": "Albert Heijn",
+            "when": "2021 – now",
+            "bullets": [
+              "Responsible for various tasks",
+              "Helped customers"
+            ]
+          },
+          {
+            "title": "Project",
+            "place": "School",
+            "when": "2024",
+            "bullets": [
+              "Made a website"
+            ]
+          }
+        ],
+        "education": [
+          "HBO-ICT, year 3"
+        ],
+        "skills": "Proficient in Javascipt, HTML · Communication 95% · Leadership 90%"
+      },
+      "prompt": "Hire Jasper as Junior Full-stack Developer?",
+      "options": [
+        "Reject",
+        "Hire"
+      ],
+      "answer": 0,
+      "concepts": [
+        5,
+        15
+      ],
+      "takeaway": "Duties instead of results, a typo in his main skill, skill percentages and a party email: reject."
+    },
+    {
+      "id": "hire-elif",
+      "kind": "hire",
+      "docType": "cv",
+      "section": "Full CV",
+      "candidate": {
+        "name": "Elif Kaya",
+        "applyingFor": "IT Support Intern, Kestrel Labs"
+      },
+      "rows": [],
+      "cv": {
+        "headline": "IT Support Intern",
+        "contact": "elif.kaya@outlook.com · +31 6 9876 5432 · linkedin.com/in/elifkaya",
+        "profile": "Second-year HBO-ICT student who likes fixing problems for people. I want to learn service desk work at Kestrel Labs.",
+        "experience": [
+          {
+            "title": "Helpdesk volunteer",
+            "place": "Campus IT",
+            "when": "2024 – now",
+            "bullets": [
+              "Solve about 30 tickets a week, rated 4.7 / 5",
+              "Wrote a Wi-Fi setup guide that halved repeat questions"
+            ]
+          },
+          {
+            "title": "Cashier",
+            "place": "HEMA",
+            "when": "2022 – 2024",
+            "bullets": [
+              "Trained 4 new colleagues on the till"
+            ]
+          }
+        ],
+        "education": [
+          "HBO-ICT, Thomas More, year 2",
+          "Microsoft 365 Fundamentals (MS-900), 2025"
+        ],
+        "skills": "Windows 11 · Active Directory · Jira Service Management · Dutch, Turkish, English",
+        "extras": "Volunteer: coding club for kids, Saturdays"
+      },
+      "prompt": "Hire Elif as IT Support Intern?",
+      "options": [
+        "Reject",
+        "Hire"
+      ],
+      "answer": 1,
+      "concepts": [
+        11,
+        12
+      ],
+      "takeaway": "Student jobs and volunteering count when you show results. A clear, tailored intern CV: hire."
+    },
+    {
+      "id": "hire-mark",
+      "kind": "hire",
+      "docType": "cv",
+      "section": "Full CV",
+      "candidate": {
+        "name": "Mark Visser",
+        "applyingFor": "Junior Back-end Developer, Kestrel Labs"
+      },
+      "rows": [],
+      "cv": {
+        "headline": "Senior Visionary Developer",
+        "contact": "mark.visser@gmail.com · date of birth 12-03-2003 · married",
+        "profile": "Excited to bring my skills to Brightwell Insurance and grow with your team.",
+        "experience": [
+          {
+            "title": "Paper route",
+            "place": "De Telegraaf",
+            "when": "2016 – 2017",
+            "bullets": [
+              "Delivered papers"
+            ]
+          },
+          {
+            "title": "Intern",
+            "place": "Datacore",
+            "when": "2024",
+            "bullets": [
+              "Worked on the back end",
+              "Attended stand-ups"
+            ]
+          }
+        ],
+        "education": [
+          "HBO-ICT, year 4"
+        ],
+        "skills": "Java 90% · Spring 85% · Python 80% · Excel",
+        "extras": "References available upon request"
+      },
+      "prompt": "Final call, double points. Hire Mark as Junior Back-end Developer?",
+      "options": [
+        "Reject",
+        "Hire"
+      ],
+      "answer": 0,
+      "concepts": [
+        3,
+        4
+      ],
+      "takeaway": "Wrong company name in the profile, oldest job first, no results, personal details nobody asked for: reject."
     }
   ]
 }

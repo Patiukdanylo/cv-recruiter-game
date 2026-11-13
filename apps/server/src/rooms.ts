@@ -1,5 +1,5 @@
 import { customAlphabet, nanoid } from 'nanoid';
-import { CODE_ALPHABET, CODE_LENGTH, LIMITS, POWER_UPS, type RoomStatus } from '@cv/shared';
+import { CODE_ALPHABET, CODE_LENGTH, DEFAULT_AVATAR, LIMITS, POWER_UPS, type Avatar, type RoomStatus } from '@cv/shared';
 
 export type Clock = () => number;
 
@@ -16,12 +16,27 @@ export type Answer = {
   timedOut: boolean;
 };
 
-export type Current = { cardId: string; sentAt: number; extraMs: number; removed: number[] };
+export type Current = {
+  cardId: string;
+  sentAt: number;
+  extraMs: number;
+  removed: number[];
+  /** hire cards: whose face is on the CV (a player id). */
+  faceOf?: string;
+};
 
 export type Player = {
   id: string;
   token: string;
   name: string;
+  /** Place at the table (0-based, stable for the whole game). */
+  seat: number;
+  avatar: Avatar;
+  seated: boolean;
+  /** Opt-in badge photo (JPEG data URL). Memory only; deleted when the game ends. */
+  photo?: string;
+  /** Faces already shown to this player on hire cards (so the same friend doesn't come up twice). */
+  facesSeen: string[];
   socketId?: string;
   connected: boolean;
   disconnectedAt?: number;
@@ -49,6 +64,8 @@ export type Room = {
   roundStartedAt?: number;
   /** Ranks at the start of the current round, for "▲ 3" on the leaderboard. */
   roundRanks: Map<string, number>;
+  /** Scores at the start of the current round, for the overtaking animation. */
+  roundScores: Map<string, number>;
   createdAt: number;
   lastEventAt: number;
   startedAt?: number;
@@ -56,6 +73,7 @@ export type Room = {
   players: Map<string, Player>;
   ranking: { timer?: ReturnType<typeof setTimeout>; lastSentAt: number };
   playersBroadcast: { timer?: ReturnType<typeof setTimeout>; lastSentAt: number };
+  tableBroadcast: { timer?: ReturnType<typeof setTimeout>; lastSentAt: number };
 };
 
 const makeCode = customAlphabet(CODE_ALPHABET, CODE_LENGTH);
@@ -83,11 +101,13 @@ export class RoomStore {
       deck: [...deck],
       round: 0,
       roundRanks: new Map(),
+      roundScores: new Map(),
       createdAt: t,
       lastEventAt: t,
       players: new Map(),
       ranking: { lastSentAt: 0 },
       playersBroadcast: { lastSentAt: 0 },
+      tableBroadcast: { lastSentAt: 0 },
     };
     this.rooms.set(code, room);
     return room;
@@ -104,6 +124,10 @@ export class RoomStore {
       id: nanoid(10),
       token: nanoid(24),
       name,
+      seat: this.freeSeat(room),
+      avatar: { ...DEFAULT_AVATAR },
+      seated: false,
+      facesSeen: [],
       connected: false,
       cardIndex: 0,
       awaitingNext: false,
@@ -118,6 +142,14 @@ export class RoomStore {
     return player;
   }
 
+  /** Lowest seat number nobody has. */
+  private freeSeat(room: Room): number {
+    const taken = new Set([...room.players.values()].map((p) => p.seat));
+    let seat = 0;
+    while (taken.has(seat)) seat += 1;
+    return seat;
+  }
+
   findPlayerByToken(room: Room, token: string): Player | undefined {
     for (const p of room.players.values()) if (p.token === token) return p;
     return undefined;
@@ -130,6 +162,7 @@ export class RoomStore {
       if (t - room.createdAt > LIMITS.roomMaxAgeMs || t - room.lastEventAt > LIMITS.roomIdleMs) {
         clearTimeout(room.ranking.timer);
         clearTimeout(room.playersBroadcast.timer);
+        clearTimeout(room.tableBroadcast.timer);
         this.rooms.delete(code);
       }
     }
@@ -145,6 +178,7 @@ export class RoomStore {
     for (const room of this.rooms.values()) {
       clearTimeout(room.ranking.timer);
       clearTimeout(room.playersBroadcast.timer);
+      clearTimeout(room.tableBroadcast.timer);
     }
   }
 }
