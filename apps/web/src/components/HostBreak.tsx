@@ -1,5 +1,6 @@
 import type { HostRoundBoard } from '@cv/shared';
 import { Delta } from './Leaderboard';
+import { LeaderboardRace } from './LeaderboardRace';
 import { PrimaryButton } from './PrimaryButton';
 
 type Props = { board: HostRoundBoard; onNext: () => void; onEnd: () => void; busy: boolean };
@@ -19,22 +20,7 @@ export function HostBreak({ board, onNext, onEnd, busy }: Props) {
           </div>
           <h1 className="m-0 text-[40px] font-extrabold leading-tight tracking-[-.02em]">{board.title}</h1>
         </div>
-        <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Leaderboard">
-          {board.leaders.map((r, i) => (
-            <li
-              key={r.name}
-              className="board-row tabular grid grid-cols-[44px_1fr_auto] items-center gap-3 rounded-[16px] bg-paper px-4 py-2.5 text-[24px] font-extrabold"
-              style={{ animationDelay: `${i * 70}ms` }}
-            >
-              <span className={i < 3 ? 'text-accent' : 'text-muted'}>{r.rank}</span>
-              <span className="truncate">{r.name}</span>
-              <span className="flex items-center gap-3">
-                <Delta delta={r.delta} />
-                {r.score}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <LeaderboardRace board={board} />
       </section>
       <section className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">

@@ -18,6 +18,8 @@ pnpm dev
 - Host (projector): http://localhost:5173/host
 - Players: scan the QR code, or go to the address on the host screen (same Wi-Fi as the laptop)
 - Add `?no3d` to any URL to skip the 3D room
+- Badge photos need the camera, and phones only allow that over https: run `pnpm dev:https` instead and accept the
+  self-signed certificate warning on each phone (the deployed Render URL is https already)
 
 ## Checks
 
@@ -34,9 +36,20 @@ pnpm lint && pnpm typecheck && pnpm build
 2. Before class, open `https://<your-app>.onrender.com/health` so the free instance wakes up (takes ~1 min).
 3. On the projector laptop open `/host`. The QR code and room code appear on the right.
 4. Students scan the QR code or type the address and code. Wait for the count, then click **Start**.
-5. Each player gets 12 cards, 20 s each. The game ends by itself when everyone is done, or click **End game**.
-6. Final screen: podium, the 3 most missed concepts, and a 30-second **Talk it out** pair challenge.
-7. **New game** opens a fresh room.
+5. In the lobby each player dresses their character (the outfit changes their points, ×0.85 to ×1.10), can add an
+   optional badge photo, and takes a seat at the table.
+6. 5 rounds, 33 cards: three rounds of 8 CV / cover-letter cards, 5 AI-screener cards, 4 hire-or-reject finale cards
+   (a full made-up CV with a classmate's badge photo or character on it). Before each round the boss walks in and
+   explains it (about 9 s). Expect about 15 minutes of play; click **End round** or **End game** to fit a shorter slot.
+7. Between rounds: the race leaderboard. At the end: the top 3 jump on the podium, the 3 most missed concepts, and a
+   30-second **Talk it out** pair challenge.
+8. **New game** opens a fresh room.
 
 If the room Wi-Fi blocks the laptop's LAN address, use the deployed URL: phones on mobile data work too.
 A refresh on a phone or the host is safe: the session resumes where it was.
+
+Privacy: badge photos are opt-in, kept only in the server's memory, never shown on the projector, and deleted when
+the game ends. **Scan my own CV** reads the PDF in the phone's browser only; nothing is uploaded. It is a rule-based
+simulation, not a real company's screener.
+
+Seated players can look around: **Q** / **E** peek at a neighbour's laptop, **W** looks at the board, **S** back.

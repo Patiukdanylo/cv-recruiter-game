@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",
     "format": "prettier --write .",
-    "load": "pnpm --filter @cv/server load"
+    "load": "pnpm --filter @cv/server load",
+    "dev:https": "DEV_HTTPS=1 pnpm dev"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",

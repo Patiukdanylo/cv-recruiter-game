@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EV, type Ranking, type Results, type RoomPlayers, type RoundInfo, type RoundSummary } from '@cv/shared';
+import { EV, type Ranking, type Results, type RoomPlayers, type RoundInfo, type RoundSummary, type Table } from '@cv/shared';
+import { BossOverlay } from '../components/BossOverlay';
+import { CvScanner } from '../components/CvScanner';
+import { LookControls } from '../components/LookControls';
+import { sfx } from '../lib/sound';
 import { FeedbackSheet } from '../components/FeedbackSheet';
 import { GlassPanel } from '../components/GlassPanel';
 import { Notice } from '../components/Notice';
@@ -19,6 +23,14 @@ export function Play() {
   const g = useGame();
   const [sheetOpen, setSheetOpen] = useState(false);
   const pendingResults = useRef<Results | null>(null);
+  const [scanning, setScanning] = useState(false);
+  // The boss explains the round before its first card is fetched (the card timer starts on that fetch).
+  const [boss, setBoss] = useState<RoundInfo | null>(null);
+  const bossDone = () => {
+    setBoss(null);
+    useUi.getState().set({ cutscene: null });
+    void useGame.getState().nextCard();
+  };
 
   // Socket wiring and resume after refresh / reconnect.
   useEffect(() => {
@@ -32,11 +44,18 @@ export function Play() {
     const onRoundStarted = ({ roundInfo }: { roundInfo: RoundInfo }) => {
       const s = game();
       s.set({ roundInfo, roundOver: false });
-      // Mid-card players keep their card; everyone else gets the first card of the round.
+      // Mid-card players keep their card; everyone else hears the boss, then gets the first card of the round.
       if (s.phase === 'card' && !s.result) return;
       buzz([30, 60, 30]);
-      void s.nextCard();
+      if (!s.seated) void s.saveAvatar(s.avatar, true);
+      useUi.getState().set({
+        cutscene: { kind: 'boss', lines: roundInfo.boss, title: roundInfo.title, round: roundInfo.round, at: performance.now() },
+        look: 'laptop',
+        panelHidden: false,
+      });
+      setBoss(roundInfo);
     };
+    const onTable = (table: Table) => ui().set({ table });
     const onRoundEnded = ({ summary }: { summary: RoundSummary }) => {
       const s = game();
       // Someone still reading the feedback of their last card sees the summary with their next tap.
@@ -62,6 +81,7 @@ export function Play() {
     socket.on(EV.roomPlayers, onPlayers);
     socket.on(EV.roomRanking, onRanking);
     socket.on(EV.gameEnded, onEnded);
+    socket.on(EV.roomTable, onTable);
     if (socket.connected) void game().resume();
     else socket.connect();
     return () => {
@@ -72,6 +92,8 @@ export function Play() {
       socket.off(EV.roomPlayers, onPlayers);
       socket.off(EV.roomRanking, onRanking);
       socket.off(EV.gameEnded, onEnded);
+      socket.off(EV.roomTable, onTable);
+      ui().set({ cutscene: null });
     };
   }, []);
 
@@ -93,16 +115,25 @@ export function Play() {
     document.getElementById('panel-scroll')?.scrollTo({ top: 0 });
   }, [viewKey]);
 
-  // The room's light follows the rounds: morning, sunset, dusk.
+  // The room's light follows the rounds: morning → sunset → night over however many rounds there are.
   useEffect(() => {
     const r = g.roundInfo?.round ?? 0;
-    const mood =
-      g.phase === 'results' ? 2 : g.phase === 'lobby' ? 0 : r + (g.phase === 'summary' && g.roundOver ? 0.5 : 0);
-    useUi.getState().set({ mood, focus: 'room' });
+    const span = Math.max(1, (g.roundInfo?.rounds ?? 3) - 1);
+    const step = r + (g.phase === 'summary' && g.roundOver ? 0.5 : 0);
+    const mood = g.phase === 'results' ? 2 : g.phase === 'lobby' ? 0 : Math.min(2, (step * 2) / span);
+    useUi.getState().set({ mood });
   }, [g.phase, g.roundInfo, g.roundOver]);
+  // Seated in first person for the whole game (the lobby manages wardrobe / seat itself).
   useEffect(() => {
-    if (g.phase === 'results') useUi.getState().set({ celebrate: performance.now() });
+    if (g.phase === 'card' || g.phase === 'summary' || g.phase === 'results') useUi.getState().set({ cam: 'seat' });
   }, [g.phase]);
+  // Results: confetti, fanfare and the top 3 hop onto the podium.
+  useEffect(() => {
+    if (g.phase !== 'results' || !g.results) return;
+    const names = g.results.top5.slice(0, 3).map((r) => r.name);
+    sfx.fanfare();
+    useUi.getState().set({ celebrate: performance.now(), cutscene: { kind: 'podium', names, at: performance.now() } });
+  }, [g.phase, g.results]);
 
   // The wall screen in the 3D room shows the live ranking.
   useEffect(() => {
@@ -132,7 +163,19 @@ export function Play() {
       <FeedbackSheet result={g.result} open={sheetOpen && !!g.result} onNext={onNext} busy={g.busy} />
     ) : undefined;
 
+  if (scanning)
+    return (
+      <GlassPanel label="Scan my own CV">
+        <CvScanner onClose={() => setScanning(false)} />
+      </GlassPanel>
+    );
+
   return (
+    <>
+    <LookControls />
+    {boss && (
+      <BossOverlay title={boss.title} round={boss.round} rounds={boss.rounds} lines={boss.boss} onDone={bossDone} />
+    )}
     <GlassPanel label="CV Recruiter quiz" sheet={sheet}>
       <Notice text={g.notice} />
       {g.phase === 'connecting' && <p className="m-0 font-semibold text-muted">Connecting…</p>}
@@ -144,10 +187,11 @@ export function Play() {
           </Link>
         </section>
       )}
-      {g.phase === 'lobby' && <Lobby name={g.name} playerCount={g.playerCount} />}
+      {g.phase === 'lobby' && <Lobby name={g.name} playerCount={g.playerCount} onScanCv={() => setScanning(true)} />}
       {g.phase === 'card' && g.card && (
         <CardScreen
           card={g.card}
+          rounds={g.roundInfo?.rounds ?? g.card.round + 1}
           deadline={g.deadline}
           removed={g.removed}
           result={g.result}
@@ -163,7 +207,15 @@ export function Play() {
       {g.phase === 'summary' && g.summary && (
         <RoundSummaryScreen summary={g.summary} roundOver={g.roundOver} ranking={g.ranking} />
       )}
-      {g.phase === 'results' && g.results && <ResultsScreen results={g.results} />}
+      {g.phase === 'results' && g.results && (
+        <>
+          <ResultsScreen results={g.results} />
+          <button type="button" className="ghost" onClick={() => setScanning(true)} data-testid="scan-cv-results">
+            Scan my own CV
+          </button>
+        </>
+      )}
     </GlassPanel>
+    </>
   );
 }

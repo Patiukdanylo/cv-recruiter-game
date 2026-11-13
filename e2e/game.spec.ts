@@ -1,13 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const ROUNDS = 3;
-const PER_ROUND = 8;
+/** Cards per round, from docs/content/cards.json. */
+const SIZES = [8, 8, 8, 5, 4];
+const ROUNDS = SIZES.length;
 
 async function join(page: Page, code: string, name: string) {
   await page.goto(`/?code=${code}&no3d`);
   await page.getByTestId('name').fill(name);
   await page.getByTestId('join').click();
   await expect(page.getByText(`You're in, ${name}.`)).toBeVisible();
+  // The wardrobe: the default outfit (t-shirt + shorts) costs points, so dress up first.
+  await expect(page.getByTestId('dress')).toContainText('×0.');
+  await page.getByRole('button', { name: 'Blazer' }).click();
+  await expect(page.getByTestId('dress')).not.toContainText('×0.');
+  await page.getByTestId('take-seat').click();
+  await expect(page.getByText("You're at the table")).toBeVisible();
 }
 
 /** Answer one card of any kind: order cards tap every item then lock in, others take the first option. */
@@ -23,6 +30,8 @@ async function answerCard(page: Page, name: string) {
       ['compare', '.paper-pick'],
       ['order', '[data-testid=lock-order]'],
       ['count', '.count-btn'],
+      ['ats', '.ats'],
+      ['hire', '.hire-cv'],
     ] as const) {
       if (!shot.has(kind) && (await page.locator(sel).count()) > 0) {
         shot.add(kind);
@@ -40,12 +49,14 @@ async function answerCard(page: Page, name: string) {
   await page.getByTestId('next').click();
 }
 
-async function playRound(page: Page, name: string) {
-  for (let i = 0; i < PER_ROUND; i++) await answerCard(page, name);
+async function playRound(page: Page, name: string, r: number) {
+  // The boss explains the round first; skip him.
+  await page.getByTestId('boss-skip').click();
+  for (let i = 0; i < SIZES[r]!; i++) await answerCard(page, name);
 }
 
-test('host + 2 players play 3 rounds with breaks', async ({ browser }) => {
-  test.setTimeout(240_000);
+test('host + 2 players play 5 rounds with breaks', async ({ browser }) => {
+  test.setTimeout(360_000);
   const hostCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const host = await hostCtx.newPage();
   await host.goto('/host?no3d');
@@ -65,7 +76,7 @@ test('host + 2 players play 3 rounds with breaks', async ({ browser }) => {
   await expect(host.getByTestId('finished')).toHaveText('0 of 2 done');
 
   for (let r = 0; r < ROUNDS; r++) {
-    await Promise.all(players.map((p, k) => playRound(p, k === 0 ? 'Mila' : 'Jonas')));
+    await Promise.all(players.map((p, k) => playRound(p, k === 0 ? 'Mila' : 'Jonas', r)));
     if (r === ROUNDS - 1) break;
     // Everyone done → the break: board on the projector, summary on phones.
     await expect(host.getByTestId('round-board')).toBeVisible({ timeout: 10_000 });

@@ -7,6 +7,8 @@ type Props = { children: ReactNode; sheet?: ReactNode; label: string };
 export function GlassPanel({ children, sheet, label }: Props) {
   const hidden = useUi((s) => s.panelHidden);
   const room3d = useUi((s) => s.room3d);
+  // Seated, the look controls (Q / W / E / S) move the panel instead of View room / Back.
+  const seat = useUi((s) => s.cam === 'seat');
   const set = useUi((s) => s.set);
   const backRef = useRef<HTMLButtonElement>(null);
   const viewRef = useRef<HTMLButtonElement>(null);
@@ -37,7 +39,7 @@ export function GlassPanel({ children, sheet, label }: Props) {
             <div className="text-[15px] font-extrabold tracking-[-.01em]">
               Kestrel Labs <span className="font-semibold text-muted">· Talent team</span>
             </div>
-            {room3d === 'on' && (
+            {room3d === 'on' && !seat && (
               <button ref={viewRef} type="button" className="ghost" onClick={() => set({ panelHidden: true })}>
                 View room
               </button>
@@ -47,7 +49,7 @@ export function GlassPanel({ children, sheet, label }: Props) {
         </div>
         {sheet}
       </aside>
-      {hidden && (
+      {hidden && !seat && (
         <button ref={backRef} type="button" className="room-btn" onClick={() => set({ panelHidden: false })}>
           Back to the quiz
         </button>

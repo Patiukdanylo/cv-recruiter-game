@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import {
   EV,
+  DEFAULT_AVATAR,
+  type Avatar,
   type AnswerResult,
   type CardPayload,
   type JoinAck,
@@ -15,6 +17,7 @@ import {
 } from '@cv/shared';
 import { request } from '../lib/socket';
 import { useSession } from './session';
+import { useUi } from './ui';
 
 /** summary: this round is done for the player (waiting for others, or the break). */
 export type Phase = 'connecting' | 'lobby' | 'card' | 'summary' | 'results' | 'lost';
@@ -42,6 +45,11 @@ type GameState = {
   roundOver: boolean;
   /** Plain-words problem shown in the panel. */
   notice?: string;
+  seat: number | null;
+  avatar: Avatar;
+  /** Walked to the table (left the wardrobe). */
+  seated: boolean;
+  hasPhoto: boolean;
 
   applyState: (s: PlayerState) => void;
   join: (code: string, name: string) => Promise<string | null>;
@@ -50,6 +58,8 @@ type GameState = {
   answer: (choice: number | null, order?: number[]) => Promise<void>;
   powerUp: (type: 'plus5' | 'fifty') => Promise<void>;
   loadResults: () => Promise<void>;
+  saveAvatar: (avatar: Avatar, sit: boolean) => Promise<boolean>;
+  setPhoto: (photo: string | null) => Promise<boolean>;
   set: (patch: Partial<GameState>) => void;
 };
 
@@ -72,6 +82,10 @@ const fresh = {
   summary: undefined,
   roundOver: false,
   notice: undefined,
+  seat: null as number | null,
+  avatar: DEFAULT_AVATAR,
+  seated: false,
+  hasPhoto: false,
 };
 
 /** history[k] is card k; cards skipped (late join, round closed early) count as not right. */
@@ -108,7 +122,12 @@ export const useGame = create<GameState>((set, get) => ({
       roundInfo: s.roundInfo,
       roundOver: s.status === 'break',
       notice: undefined,
+      seat: s.seat,
+      avatar: s.avatar,
+      seated: s.seated,
+      hasPhoto: s.hasPhoto,
     };
+    useUi.getState().set({ mySeat: s.seat, myAvatar: s.avatar, ...(s.table ? { table: s.table } : {}) });
     if (s.status === 'ended' && s.results) return set({ ...base, phase: 'results', results: s.results });
     if (s.status === 'lobby') return set({ ...base, phase: 'lobby' });
     if (s.current) return set({ ...base, ...withCard(s.current) });
@@ -123,7 +142,8 @@ export const useGame = create<GameState>((set, get) => ({
     const res = await request<JoinAck & { name: string }>(EV.playerJoin, { code, name });
     if (!res.ok) return res.error;
     useSession.getState().setPlayer({ code: code.toUpperCase(), token: res.token, name: res.name });
-    set({ ...fresh, name: res.name, playerCount: res.playerCount, phase: 'connecting' });
+    set({ ...fresh, name: res.name, playerCount: res.playerCount, phase: 'connecting', seat: res.seat });
+    useUi.getState().set({ mySeat: res.seat, myAvatar: DEFAULT_AVATAR });
     return null;
   },
 
@@ -185,6 +205,27 @@ export const useGame = create<GameState>((set, get) => ({
       removed: res.removed ?? s.removed,
       notice: undefined,
     }));
+  },
+
+  saveAvatar: async (avatar, sit) => {
+    const res = await request<{ avatar: Avatar; seated: boolean }>(EV.playerAvatar, { avatar, sit });
+    if (!res.ok) {
+      set({ notice: res.error });
+      return false;
+    }
+    set({ avatar: res.avatar, seated: res.seated, notice: undefined });
+    useUi.getState().set({ myAvatar: res.avatar });
+    return true;
+  },
+
+  setPhoto: async (photo) => {
+    const res = await request<{ hasPhoto: boolean }>(EV.playerPhoto, { photo });
+    if (!res.ok) {
+      set({ notice: res.error });
+      return false;
+    }
+    set({ hasPhoto: res.hasPhoto, notice: undefined });
+    return true;
   },
 
   loadResults: async () => {
