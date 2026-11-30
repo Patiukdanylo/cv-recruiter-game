@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /** Cards per round, from docs/content/cards.json. */
-const SIZES = [8, 8, 8, 5, 4];
+const SIZES = [5, 4, 4, 3, 3];
 const ROUNDS = SIZES.length;
 
 async function join(page: Page, code: string, name: string) {

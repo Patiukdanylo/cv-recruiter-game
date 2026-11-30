@@ -73,11 +73,8 @@
       "subtitle": "CV basics: what a recruiter sees in 7 seconds",
       "cards": [
         "cv-contact-email",
-        "cv-layout-compare",
         "cv-profile-generic",
-        "cv-personal-details",
         "cv-order-experience",
-        "cv-skills-percent",
         "cv-typo",
         "app-verdict-reject"
       ],
@@ -91,13 +88,9 @@
       "title": "Proof, not promises",
       "subtitle": "Experience, numbers and skills",
       "cards": [
-        "cv-action-verb",
         "cv-duty-not-result",
         "cv-quantify-ab",
         "cv-soft-skill",
-        "cv-rewrite-bullet",
-        "cv-student-job",
-        "cv-ats-keyword",
         "app-verdict-invite"
       ],
       "boss": [
@@ -110,12 +103,8 @@
       "title": "The cover letter",
       "subtitle": "Tailoring, tone and the final call",
       "cards": [
-        "cl-opening-named",
         "cl-red-flags",
-        "cl-paragraph",
-        "cv-brand",
         "cv-order-sections",
-        "cv-volunteer",
         "cl-rewrite-closing",
         "app-verdict-final"
       ],
@@ -136,9 +125,7 @@
       "cards": [
         "ats-columns",
         "ats-keywords",
-        "ats-acronym",
-        "ats-stuffing",
-        "ats-image"
+        "ats-acronym"
       ]
     },
     {
@@ -152,8 +139,7 @@
       "cards": [
         "hire-noor",
         "hire-jasper",
-        "hire-elif",
-        "hire-mark"
+        "hire-elif"
       ]
     }
   ],

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { roundOffsets } from '@cv/shared';
+import { roundOffsets, timeFor } from '@cv/shared';
 import { startTestServer, waitFor } from './testkit';
 
 let env: Awaited<ReturnType<typeof startTestServer>>;
@@ -118,9 +118,9 @@ describe('game over sockets', () => {
     expect((await ended).summary.roundCorrect).toBe(1);
     expect((await env.call(host, 'host:nextRound', room)).roundInfo.round).toBe(1);
     const next = await env.call(p.s, 'player:nextCard');
-    expect(next).toMatchObject({ index: 8, round: 1, roundIndex: 0 });
+    expect(next).toMatchObject({ index: env.content.rounds[0]!.cards.length, round: 1, roundIndex: 0 });
     const state = await env.call(p.s, 'player:resume', { code: room.code, token: p.token });
-    expect(state.history).toEqual([true, ...Array(7).fill(false)]);
+    expect(state.history).toEqual([true, ...Array(env.content.rounds[0]!.cards.length - 1).fill(false)]);
   });
 
   it('a late joiner starts at the current round', async () => {
@@ -130,7 +130,7 @@ describe('game over sockets', () => {
     await env.call(host, 'host:nextRound', room);
     const late = await env.client();
     expect((await env.call(late, 'player:join', { code: room.code, name: 'Sam' })).status).toBe('round');
-    expect(await env.call(late, 'player:nextCard')).toMatchObject({ index: 8, round: 1 });
+    expect(await env.call(late, 'player:nextCard')).toMatchObject({ index: env.content.rounds[0]!.cards.length, round: 1 });
     expect(players).toHaveLength(1);
   });
 
@@ -159,7 +159,7 @@ describe('game over sockets', () => {
     await env.call(host, 'host:start', room);
     const p = players[0]!;
     const next = await env.call(p.s, 'player:nextCard');
-    env.clock.t += 20_000 + 301;
+    env.clock.t += timeFor(next.card.kind) + 301;
     const res = await env.call(p.s, 'player:answer', {
       cardId: next.card.id,
       choice: env.answerOf(next.card.id),
@@ -172,7 +172,7 @@ describe('game over sockets', () => {
     await env.call(host, 'host:start', room);
     const p = players[0]!;
     const next = await env.call(p.s, 'player:nextCard');
-    env.clock.t += 20_200;
+    env.clock.t += timeFor(next.card.kind) + 200;
     const res = await env.call(p.s, 'player:answer', {
       cardId: next.card.id,
       choice: env.answerOf(next.card.id),
@@ -233,7 +233,7 @@ describe('game over sockets', () => {
     expect(state.ok).toBe(true);
     expect(state.current.index).toBe(2);
     expect(state.current.card.id).toBe(third.card.id);
-    expect(state.current.msLeft).toBe(13_000);
+    expect(state.current.msLeft).toBe(timeFor(third.card.kind) - 7_000);
     expect(state.history).toHaveLength(2);
   });
 
@@ -244,7 +244,7 @@ describe('game over sockets', () => {
     const next = await env.call(p.s, 'player:nextCard');
     expect(await env.call(p.s, 'player:powerUp', { type: 'plus5' })).toMatchObject({ ok: true, extraMs: 5000 });
     expect((await env.call(p.s, 'player:powerUp', { type: 'plus5' })).ok).toBe(false);
-    env.clock.t += 24_000;
+    env.clock.t += timeFor(next.card.kind) + 4_000;
     const res = await env.call(p.s, 'player:answer', { cardId: next.card.id, choice: env.answerOf(next.card.id) });
     expect(res.result.timedOut).toBe(false);
 

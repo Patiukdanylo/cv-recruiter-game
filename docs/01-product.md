@@ -52,7 +52,7 @@ Non-goals: accounts, saved history, teacher dashboards across sessions, card edi
 **P2 · Lobby**: "You're in, Mila." Player count ("23 players joined"). Line: "The game starts when your teacher clicks Start." No other content.
 
 **P3 · Card** (the main screen)
-- Top HUD: circular timer (20 s, turns red under 5 s), progress steps (12 segments: done-correct, done-wrong, current, upcoming), score, streak chip when streak ≥ 2.
+- Top HUD: circular timer (12–20 s, turns red under 5 s), progress steps (12 segments: done-correct, done-wrong, current, upcoming), score, streak chip when streak ≥ 2.
 - The document: a white "paper" card showing a CV or cover letter excerpt: document type and section, candidate name, "Applying for: …", 1–4 rows. For `choice` cards the problem area is highlighted; for `tapLine` and `tapWord` it is not, because finding it is the task.
 - The question text.
 - Answers (depends on card kind, see section 6).
@@ -92,7 +92,7 @@ The last card of the deck is the **boss card** (points ×2). In the default deck
 
 All numbers live in `packages/shared/src/config.ts`.
 
-- Timer: 20 s per card. The server starts it when it sends the card.
+- Timer: 12–20 s per card depending on the kind (`TIME_BY_KIND`). The server starts it when it sends the card. A whole game is at most 8 minutes (`MAX_GAME_MS`, enforced by a test).
 - Correct answer: `100 + round(50 × secondsLeft / 20) + streakBonus`, where `streakBonus = 10 × min(streak − 1, 5)` and `streak` already includes this answer. Boss card: × 2.
 - Wrong answer or time out: 0 points, streak resets to 0.
 - **+5 s**: one use per game. Adds 5 s to the current card's timer (server side). Not usable after answering.
