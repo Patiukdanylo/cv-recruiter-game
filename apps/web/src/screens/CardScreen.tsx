@@ -177,8 +177,6 @@ export function CardScreen(p: Props) {
               onPick={pick}
               reveal={result ? { correct: result.correctChoice, picked: result.choice, fix: result.fix } : undefined}
             />
-          ) : card.kind === 'order' ? (
-            <></>
           ) : undefined
         }
       />
