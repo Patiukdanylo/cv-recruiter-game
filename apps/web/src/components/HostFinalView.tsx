@@ -1,6 +1,7 @@
 import type { HostFinal } from '@cv/shared';
 import { MostMissed } from './MostMissed';
 import { Podium } from './Podium';
+import { SwacLogo } from './SwacLogo';
 import { PrimaryButton } from './PrimaryButton';
 import { TalkItOut } from './TalkItOut';
 
@@ -14,8 +15,9 @@ export function HostFinalView({ final, onNewGame, busy }: Props) {
       aria-label="Final results"
     >
       <div className="flex flex-col gap-6">
-        <div className="text-[15px] font-extrabold tracking-[-.01em]">
-          Kestrel Labs <span className="font-semibold text-muted">· Talent team · {final.playerCount} recruiters</span>
+        <div className="flex items-center gap-3">
+          <SwacLogo height={22} />
+          <span className="text-[15px] font-semibold text-muted">{final.playerCount} recruiters</span>
         </div>
         <div data-testid="podium">
           <Podium podium={final.podium} />

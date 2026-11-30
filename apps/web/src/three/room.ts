@@ -283,9 +283,9 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
       x.shadowColor = '#5B8CFF';
       x.shadowBlur = 30;
       x.fillStyle = '#E6EEFF';
-      x.fillText('KESTREL LABS', W / 2, Hh / 2 + 6);
+      x.fillText('SWAC', W / 2, Hh / 2 + 6);
       x.shadowBlur = 8;
-      x.fillText('KESTREL LABS', W / 2, Hh / 2 + 6);
+      x.fillText('SWAC', W / 2, Hh / 2 + 6);
     }, true);
     add(s.geo, s.mat, -6.2, 3.6, H - 0.02, { r: [0, Math.PI, 0], cast: false, recv: false });
   }
@@ -421,7 +421,7 @@ export function buildRoom(renderer: THREE.WebGLRenderer, q: Quality) {
       x.fillText(a, 36, Hh * 0.62);
       x.fillText(b, 36, Hh * 0.62 + 86);
       x.font = '700 26px Manrope, sans-serif';
-      x.fillText('KESTREL LABS · TALENT TEAM', 36, Hh - 40);
+      x.fillText('SWAC', 36, Hh - 40);
     });
     add(RB(1.36, 1.88, 0.03, 0.01), M('#1B1C1F', 0.4), H - 0.07, 2.2, z, { r: [0, -Math.PI / 2, 0] });
     add(s.geo, s.mat, H - 0.09, 2.2, z, { r: [0, -Math.PI / 2, 0], cast: false });

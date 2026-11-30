@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useUi } from '../store/ui';
+import { SwacLogo } from './SwacLogo';
 
 type Props = { children: ReactNode; sheet?: ReactNode; label: string };
 
@@ -68,9 +69,7 @@ export function GlassPanel({ children, sheet, label }: Props) {
           <div ref={fitRef} className="flex flex-col gap-[inherit]">
             {!seat && (
               <div className="flex items-center justify-between gap-2.5">
-                <div className="text-[15px] font-extrabold tracking-[-.01em]">
-                  Kestrel Labs <span className="font-semibold text-muted">· Talent team</span>
-                </div>
+                <SwacLogo height={18} />
                 {room3d === 'on' && (
                   <button ref={viewRef} type="button" className="ghost" onClick={() => set({ panelHidden: true })}>
                     View room

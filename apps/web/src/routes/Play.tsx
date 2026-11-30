@@ -167,7 +167,7 @@ export function Play() {
     {boss && (
       <BossOverlay title={boss.title} round={boss.round} rounds={boss.rounds} lines={boss.boss} onDone={bossDone} />
     )}
-    <GlassPanel label="CV Recruiter quiz" sheet={sheet}>
+    <GlassPanel label="SWAC quiz" sheet={sheet}>
       <Notice text={g.notice} />
       {g.phase === 'connecting' && <p className="m-0 font-semibold text-muted">Connecting…</p>}
       {g.phase === 'lost' && (

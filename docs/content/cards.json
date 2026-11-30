@@ -82,7 +82,7 @@
         "app-verdict-reject"
       ],
       "boss": [
-        "Morning, team. I'm Mr. Kestrel, head of talent.",
+        "Morning, team. I'm Ms. Hale, head of talent.",
         "A stack of CVs, about seven seconds each. Spot what a recruiter sees first.",
         "Round 1: First screening. Go!"
       ]
@@ -199,7 +199,7 @@
       "section": "Profile",
       "candidate": {
         "name": "Liam O'Connor",
-        "applyingFor": "Junior Java Developer, Kestrel Labs"
+        "applyingFor": "Junior Java Developer, SWAC"
       },
       "rows": [
         {
@@ -233,7 +233,7 @@
       "section": "Skills",
       "candidate": {
         "name": "Mei Tanaka",
-        "applyingFor": "Junior Front-end Developer, Kestrel Labs"
+        "applyingFor": "Junior Front-end Developer, SWAC"
       },
       "rows": [
         {
@@ -271,7 +271,7 @@
       "section": "Opening",
       "candidate": {
         "name": "Aisha Bello",
-        "applyingFor": "Junior Mobile Developer, Kestrel Labs"
+        "applyingFor": "Junior Mobile Developer, SWAC"
       },
       "rows": [
         {
@@ -333,7 +333,7 @@
       "section": "Experience",
       "candidate": {
         "name": "Daan de Vries",
-        "applyingFor": "Junior Front-end Developer, Kestrel Labs"
+        "applyingFor": "Junior Front-end Developer, SWAC"
       },
       "rows": [
         {
@@ -450,7 +450,7 @@
       "section": "Body",
       "candidate": {
         "name": "Omar Siddiqui",
-        "applyingFor": "Junior Back-end Developer, Kestrel Labs"
+        "applyingFor": "Junior Back-end Developer, SWAC"
       },
       "rows": [
         {
@@ -461,7 +461,7 @@
           "highlight": true
         }
       ],
-      "prompt": "Omar sent this to Kestrel Labs. What gives him away?",
+      "prompt": "Omar sent this to SWAC. What gives him away?",
       "options": [
         "The letter is too short",
         "Wrong company name: a copy-paste letter",
@@ -561,7 +561,7 @@
       "section": "Experience",
       "candidate": {
         "name": "Elena Popescu",
-        "applyingFor": "Junior Web Developer, Kestrel Labs"
+        "applyingFor": "Junior Web Developer, SWAC"
       },
       "rows": [
         {
@@ -588,7 +588,7 @@
       "section": "Skills",
       "candidate": {
         "name": "Jonas Weber",
-        "applyingFor": "Junior Full-stack Developer, Kestrel Labs"
+        "applyingFor": "Junior Full-stack Developer, SWAC"
       },
       "rows": [
         {
@@ -645,7 +645,7 @@
       "section": "Extracurricular",
       "candidate": {
         "name": "Aisha Bello",
-        "applyingFor": "Junior Developer, Kestrel Labs"
+        "applyingFor": "Junior Developer, SWAC"
       },
       "rows": [
         {
@@ -700,7 +700,7 @@
       "section": "Online presence",
       "candidate": {
         "name": "Elena Popescu",
-        "applyingFor": "Junior Back-end Developer, Kestrel Labs"
+        "applyingFor": "Junior Back-end Developer, SWAC"
       },
       "rows": [
         {
@@ -736,7 +736,7 @@
       "section": "Middle paragraph",
       "candidate": {
         "name": "Mei Tanaka",
-        "applyingFor": "Junior Front-end Developer, Kestrel Labs"
+        "applyingFor": "Junior Front-end Developer, SWAC"
       },
       "rows": [
         {
@@ -763,7 +763,7 @@
       "section": "Contact",
       "candidate": {
         "name": "Lotte Visser",
-        "applyingFor": "Junior UX Developer, Kestrel Labs"
+        "applyingFor": "Junior UX Developer, SWAC"
       },
       "rows": [
         {
@@ -855,7 +855,7 @@
       "section": "CV + cover letter",
       "candidate": {
         "name": "Tom Jansen",
-        "applyingFor": "Junior Front-end Developer, Kestrel Labs"
+        "applyingFor": "Junior Front-end Developer, SWAC"
       },
       "rows": [
         {
@@ -894,7 +894,7 @@
       "section": "Extracurricular",
       "candidate": {
         "name": "Noor El Amrani",
-        "applyingFor": "Junior Marketing Developer, Kestrel Labs"
+        "applyingFor": "Junior Marketing Developer, SWAC"
       },
       "rows": [
         {
@@ -924,7 +924,7 @@
       "section": "Full letter",
       "candidate": {
         "name": "Kwame Mensah",
-        "applyingFor": "Junior Back-end Developer, Kestrel Labs"
+        "applyingFor": "Junior Back-end Developer, SWAC"
       },
       "rows": [
         {
@@ -1004,7 +1004,7 @@
       "section": "Closing",
       "candidate": {
         "name": "Mei Tanaka",
-        "applyingFor": "Junior Front-end Developer, Kestrel Labs"
+        "applyingFor": "Junior Front-end Developer, SWAC"
       },
       "rows": [
         {
@@ -1348,13 +1348,13 @@
       "section": "Full CV",
       "candidate": {
         "name": "Noor El Amrani",
-        "applyingFor": "Junior Full-stack Developer, Kestrel Labs"
+        "applyingFor": "Junior Full-stack Developer, SWAC"
       },
       "rows": [],
       "cv": {
         "headline": "Junior Full-stack Developer",
         "contact": "noor.elamrani@gmail.com · +31 6 1234 5678 · github.com/noorea",
-        "profile": "HBO-ICT graduate who builds web apps people actually use. Looking to grow at Kestrel Labs on your hiring platform.",
+        "profile": "HBO-ICT graduate who builds web apps people actually use. Looking to grow at SWAC on your hiring platform.",
         "experience": [
           {
             "title": "Software intern",
@@ -1398,7 +1398,7 @@
       "section": "Full CV",
       "candidate": {
         "name": "Jasper Smit",
-        "applyingFor": "Junior Full-stack Developer, Kestrel Labs"
+        "applyingFor": "Junior Full-stack Developer, SWAC"
       },
       "rows": [],
       "cv": {
@@ -1448,13 +1448,13 @@
       "section": "Full CV",
       "candidate": {
         "name": "Elif Kaya",
-        "applyingFor": "IT Support Intern, Kestrel Labs"
+        "applyingFor": "IT Support Intern, SWAC"
       },
       "rows": [],
       "cv": {
         "headline": "IT Support Intern",
         "contact": "elif.kaya@outlook.com · +31 6 9876 5432 · linkedin.com/in/elifkaya",
-        "profile": "Second-year HBO-ICT student who likes fixing problems for people. I want to learn service desk work at Kestrel Labs.",
+        "profile": "Second-year HBO-ICT student who likes fixing problems for people. I want to learn service desk work at SWAC.",
         "experience": [
           {
             "title": "Helpdesk volunteer",
@@ -1500,7 +1500,7 @@
       "section": "Full CV",
       "candidate": {
         "name": "Mark Visser",
-        "applyingFor": "Junior Back-end Developer, Kestrel Labs"
+        "applyingFor": "Junior Back-end Developer, SWAC"
       },
       "rows": [],
       "cv": {

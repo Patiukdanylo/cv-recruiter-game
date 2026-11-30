@@ -1,6 +1,7 @@
 import { LIMITS } from '@cv/shared';
 import { PrimaryButton } from './PrimaryButton';
 import { QrCode } from './QrCode';
+import { SwacLogo } from './SwacLogo';
 
 type Props = {
   joinUrl: string;
@@ -22,9 +23,7 @@ export function HostCorner({ joinUrl, code, count, names, onStart, busy }: Props
       className="glass-card fixed bottom-5 right-5 top-5 z-[2] flex w-[480px] flex-col gap-4 overflow-y-auto p-6"
       aria-label="Join the game"
     >
-      <div className="text-[15px] font-extrabold tracking-[-.01em]">
-        Kestrel Labs <span className="font-semibold text-muted">· Talent team</span>
-      </div>
+      <SwacLogo height={22} />
       <div className="flex items-center gap-5">
         <QrCode value={joinUrl} size={220} />
         <div className="flex min-w-0 flex-col gap-1">
