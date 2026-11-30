@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useUi } from '../store/ui';
+import { BouncingLogo } from './BouncingLogo';
 import { SwacLogo } from './SwacLogo';
 
 type Props = { children: ReactNode; sheet?: ReactNode; label: string };
@@ -83,16 +84,7 @@ export function GlassPanel({ children, sheet, label }: Props) {
         </div>
         {sheet}
       </aside>
-      {room3d === 'off' && (
-        <>
-          <div className="side-logo l" aria-hidden="true">
-            <SwacLogo height={40} />
-          </div>
-          <div className="side-logo r" aria-hidden="true">
-            <SwacLogo height={40} />
-          </div>
-        </>
-      )}
+      {room3d === 'off' && <BouncingLogo />}
       {hidden && !seat && (
         <button ref={backRef} type="button" className="room-btn" onClick={() => set({ panelHidden: false })}>
           Back to the quiz

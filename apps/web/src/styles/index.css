@@ -58,46 +58,19 @@ body {
     margin: 0 auto;
     width: min(820px, calc(100vw - 40px));
   }
-  /* Wide screens, no 3D: the SWAC logo floats in the empty space left and right of the quiz. */
-  .side-logo {
-    display: none;
+  /* No 3D: one SWAC logo bounces around behind the quiz (position set from JS). */
+  .bounce-logo {
     position: fixed;
-    top: 50%;
-    width: calc((100vw - 820px) / 2 - 8vw);
+    top: 0;
+    left: 0;
+    width: 240px;
     color: var(--accent);
-    opacity: 0.14;
+    opacity: 0.16;
     pointer-events: none;
-    animation: side-float 7s ease-in-out infinite;
   }
-  .side-logo.l {
-    left: 4vw;
-  }
-  .side-logo.r {
-    right: 4vw;
-    animation-delay: -3.5s;
-  }
-  .side-logo svg {
-    width: 100% !important;
-    height: auto !important;
-  }
-  @media (min-width: 1100px) {
-    .side-logo {
-      display: block;
-    }
-  }
-  @keyframes side-float {
-    0%,
-    100% {
-      transform: translateY(-50%);
-    }
-    50% {
-      transform: translateY(calc(-50% - 18px));
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .side-logo {
-      animation: none;
-      transform: translateY(-50%);
+  @media (max-width: 760px) {
+    .bounce-logo {
+      display: none;
     }
   }
   .panel-away {
