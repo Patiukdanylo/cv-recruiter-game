@@ -40,7 +40,7 @@ export function Join() {
         <h1 className="m-0 text-[20px] font-extrabold leading-[1.2] tracking-[-.01em]">
           Review applications for SWAC
         </h1>
-        <p className="m-0 text-[15px] text-muted">12 candidates, 20 seconds each. Spot what a recruiter would.</p>
+        <p className="m-0 text-[15px] text-muted">A quick quiz, 8 minutes at most. Spot what a recruiter would.</p>
 
         <label className="flex flex-col gap-1.5">
           <span className="label">Room code</span>
