@@ -22,17 +22,18 @@ export function GlassPanel({ children, sheet, label }: Props) {
   const fitRef = useRef<HTMLDivElement>(null);
   const inDevice = seat && room3d === 'on';
 
-  // On the laptop screen nothing scrolls: shrink the content (CSS zoom) until it fits. Below MIN_FIT it scrolls.
+  // On the laptop screen and the flat desktop view nothing scrolls: shrink the content (CSS zoom) until it fits.
+  // Below MIN_FIT it scrolls; phones always scroll.
   useEffect(() => {
     const box = scrollRef.current;
     const inner = fitRef.current;
     if (!box || !inner) return;
-    if (!inDevice) {
-      inner.style.zoom = '';
-      return;
-    }
     const MIN_FIT = 0.6;
     const fit = () => {
+      if (!inDevice && !(room3d === 'off' && window.innerWidth > 760)) {
+        inner.style.zoom = '';
+        return;
+      }
       inner.style.zoom = '1';
       const cs = getComputedStyle(box);
       const avail = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -44,7 +45,7 @@ export function GlassPanel({ children, sheet, label }: Props) {
     ro.observe(box);
     ro.observe(inner);
     return () => ro.disconnect();
-  }, [inDevice]);
+  }, [inDevice, room3d]);
 
   // React 18 has no `inert` prop: set it directly so a hidden panel can't be tabbed into.
   useEffect(() => {
@@ -82,6 +83,16 @@ export function GlassPanel({ children, sheet, label }: Props) {
         </div>
         {sheet}
       </aside>
+      {room3d === 'off' && (
+        <>
+          <div className="side-logo l" aria-hidden="true">
+            <SwacLogo height={40} />
+          </div>
+          <div className="side-logo r" aria-hidden="true">
+            <SwacLogo height={40} />
+          </div>
+        </>
+      )}
       {hidden && !seat && (
         <button ref={backRef} type="button" className="room-btn" onClick={() => set({ panelHidden: false })}>
           Back to the quiz
