@@ -118,6 +118,25 @@ body {
     padding: 14px 18px 16px;
     gap: 12px;
   }
+  /* Quiz look on the laptop: big centred question, answers as a 2x2 grid of large tiles (A–D). */
+  .panel.in-device .prompt {
+    font-size: 24px;
+    text-align: center;
+  }
+  .panel.in-device .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .panel.in-device .answers .ans {
+    min-height: 84px;
+    font-size: 17px;
+  }
+  .panel.in-device .answers .ans .key {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
 
   .glass-card {
     background: var(--glass);

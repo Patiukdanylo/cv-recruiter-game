@@ -182,12 +182,12 @@ export function CardScreen(p: Props) {
       />
       )}
 
-      <h2 className="m-0 mt-0.5 text-[18px] font-extrabold leading-[1.25] tracking-[-.015em] [text-wrap:balance]">
+      <h2 className="prompt m-0 mt-0.5 text-[18px] font-extrabold leading-[1.25] tracking-[-.015em] [text-wrap:balance]">
         {card.prompt}
       </h2>
 
       {(card.kind === 'choice' || card.kind === 'rewrite' || card.kind === 'ats') && (
-        <div className="flex flex-col gap-2">
+        <div className="answers flex flex-col gap-2">
           {(card.options ?? []).map((o, i) => (
             <AnswerButton
               key={i}
