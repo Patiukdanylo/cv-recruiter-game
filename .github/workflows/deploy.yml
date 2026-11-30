@@ -1,0 +1,33 @@
+# Deploys main to asus after every merged PR.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-asus-game
+  cancel-in-progress: false
+
+jobs:
+  asus:
+    runs-on: [self-hosted, asus-game]
+    environment:
+      name: production
+      url: https://cv-game.danylopatiuk.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and restart
+        run: |
+          export GAME_ENV_FILE="$HOME/cv-game/.env"
+          docker compose -p cv-game up -d --build --remove-orphans
+          docker image prune -f
+      - name: Health check
+        run: |
+          for i in $(seq 1 20); do
+            curl -fsS -o /dev/null "http://localhost:${GAME_PORT:-3003}/health" && echo "up" && exit 0
+            sleep 3
+          done
+          docker compose -p cv-game logs --tail 50
+          exit 1
