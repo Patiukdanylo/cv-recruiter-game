@@ -1,0 +1,10 @@
+# asus: run by .github/workflows/deploy.yml on every push to main.
+# The real .env (TEACHER_PASSWORD, PUBLIC_URL) lives outside the repo on the server (GAME_ENV_FILE), never in git.
+services:
+  cv-game:
+    build: .
+    image: cv-game
+    restart: unless-stopped
+    env_file: ${GAME_ENV_FILE:-.env}
+    ports:
+      - "${GAME_PORT:-3003}:3001"
