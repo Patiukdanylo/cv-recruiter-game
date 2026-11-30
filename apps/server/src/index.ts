@@ -21,7 +21,7 @@ const { httpServer, store, close } = createApp({ content, publicUrl });
 store.startSweeping();
 
 httpServer.listen(port, () => {
-  console.log(`CV Recruiter server on :${port} (${content.cards.length} cards loaded)`);
+  console.log(`SWAC server on :${port} (${content.cards.length} cards loaded)`);
   if (publicUrl) console.log(`Join link base: ${publicUrl}`);
 });
 

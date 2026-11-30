@@ -41,7 +41,7 @@ export function drawWall(c: HTMLCanvasElement, wall: WallData) {
   x.fillRect(0, 0, W, H);
   x.fillStyle = '#7F8AA3';
   x.font = '800 30px Manrope, sans-serif';
-  x.fillText('KESTREL LABS · TALENT TEAM', 64, 74);
+  x.fillText('SWAC', 64, 74);
   if (wall.kind === 'join') {
     x.fillStyle = '#FFFFFF';
     x.font = '800 74px Manrope, sans-serif';

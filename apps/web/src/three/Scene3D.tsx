@@ -195,7 +195,7 @@ export default function Scene3D() {
       const up = tmp4.set(m[4]!, m[5]!, m[6]!).normalize();
       const tanH = Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2);
       const aspect = window.innerWidth / window.innerHeight;
-      const d = Math.max(spot.w / (2 * fill * tanH * aspect), spot.h / (2 * 0.9 * tanH));
+      const d = Math.max(spot.w / (2 * fill * tanH * aspect), spot.h / (2 * (phone() ? 0.9 : 0.84) * tanH));
       // `lift` shifts the view down so a bit of keyboard / hands shows under the screen.
       centre.addScaledVector(up, -lift * spot.h);
       wantPos.copy(centre).addScaledVector(normal, d);
@@ -238,7 +238,7 @@ export default function Scene3D() {
           wantFov = peekFov(v.right);
         } else {
           // My own screen, head-on, filling the view: the quiz panel is drawn onto it.
-          faceScreen(table.myScreen(ui.mySeat), narrow ? 0.94 : 0.8, wantFov, narrow ? 0.04 : 0.07);
+          faceScreen(table.myScreen(ui.mySeat), narrow ? 0.94 : 0.9, wantFov, narrow ? 0.04 : 0.03);
         }
         // Drag to look around (rotate the view direction around the eye).
         if (drag.yaw || drag.pitch) {
@@ -301,7 +301,7 @@ export default function Scene3D() {
       const Hd = window.innerHeight;
       const tablet = phone();
       // Fixed CSS design size: projected width at rest divided by a comfortable zoom.
-      const restW = Wd * (tablet ? 0.94 : 0.8);
+      const restW = Wd * (tablet ? 0.94 : 0.9);
       const designW = Math.round(tablet ? THREE.MathUtils.clamp(restW, 300, 430) : THREE.MathUtils.clamp(restW / 1.32, 640, 980));
       const designH = Math.round(designW / (spot.w / spot.h));
       const sizeKey = `${designW}x${designH}`;

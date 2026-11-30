@@ -424,7 +424,7 @@ export function createTable(scene: THREE.Scene, q: Quality, adopt: (o: THREE.Obj
     x.fillRect(0, 0, 512, 44);
     x.fillStyle = '#C9D0DC';
     x.font = '700 22px Manrope, sans-serif';
-    x.fillText('Kestrel Labs · Screening', 18, 30);
+    x.fillText('SWAC · Screening', 18, 30);
     x.fillStyle = '#FFFFFF';
     x.font = '800 40px Manrope, sans-serif';
     x.fillText(s.name, 22, 100, 300);

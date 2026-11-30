@@ -38,9 +38,9 @@ pnpm lint && pnpm typecheck && pnpm build
 4. Students scan the QR code or type the address and code. Wait for the count, then click **Start**.
 5. In the lobby each player dresses their character (the outfit changes their points, ×0.85 to ×1.10), can add an
    optional badge photo, and takes a desk in the hall (5 rows of 8, more rows above 40 players).
-6. 5 rounds, 33 cards: three rounds of 8 CV / cover-letter cards, 5 AI-screener cards, 4 hire-or-reject finale cards
+6. 5 rounds, 19 cards: three rounds of 4-5 CV / cover-letter cards, 3 AI-screener cards, 3 hire-or-reject finale cards
    (a full made-up CV with a classmate's badge photo or character on it). Before each round the boss walks in and
-   explains it (about 15–20 s; players can tap through or press **Got it, start**). Expect about 15 minutes of play; click **End round** or **End game** to fit a shorter slot.
+   explains it (up to 8 s; players can tap through or press **Got it, start**). A game never takes more than 8 minutes (card limits are 12–20 s, see `TIME_BY_KIND`; a test enforces it); click **End round** or **End game** to fit a shorter slot.
 7. Between rounds: the race leaderboard. At the end: the top 3 jump on the podium, the 3 most missed concepts, and a
    30-second **Talk it out** pair challenge.
 8. **New game** opens a fresh room.

@@ -59,7 +59,8 @@ const storedMute = () => {
 
 export const useUi = create<UiState>((set) => ({
   panelHidden: false,
-  room3d: 'on',
+  // Only the host sees the 3D hall; a player's first page load is already flat (RoleSync covers in-app navigation).
+  room3d: typeof window !== 'undefined' && window.location.pathname.startsWith('/host') ? 'on' : 'off',
   tier: typeof window !== 'undefined' && window.innerWidth <= 760 ? 'medium' : 'high',
   role: 'player',
   hostFinal: false,

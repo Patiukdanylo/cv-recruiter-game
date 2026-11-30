@@ -51,6 +51,28 @@ body {
       opacity 0.4s;
     overflow: hidden;
   }
+  /* Players have no 3D: the quiz is the whole screen, centred. Phones get the full-width rules below. */
+  .panel.full {
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    width: min(820px, calc(100vw - 40px));
+  }
+  /* No 3D: one SWAC logo bounces around behind the quiz (position set from JS). */
+  .bounce-logo {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 240px;
+    color: var(--accent);
+    opacity: 0.16;
+    pointer-events: none;
+  }
+  @media (max-width: 760px) {
+    .bounce-logo {
+      display: none;
+    }
+  }
   .panel-away {
     transform: translateX(calc(100% + 40px));
     opacity: 0;
@@ -106,7 +128,7 @@ body {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     border: 0;
-    border-radius: 6px;
+    border-radius: 0;
     box-shadow: none;
     transition: none;
     padding-bottom: 0;
@@ -117,6 +139,25 @@ body {
   .panel.in-device .panel-scroll {
     padding: 14px 18px 16px;
     gap: 12px;
+  }
+  /* Quiz look on the laptop: big centred question, answers as a 2x2 grid of large tiles (A–D). */
+  .panel.in-device .prompt {
+    font-size: 24px;
+    text-align: center;
+  }
+  .panel.in-device .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .panel.in-device .answers .ans {
+    min-height: 84px;
+    font-size: 17px;
+  }
+  .panel.in-device .answers .ans .key {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
   }
 
   .glass-card {
@@ -321,15 +362,66 @@ body {
     opacity: 0.45;
   }
 
-  /* order: tapped rows get their number */
-  .order-item.picked {
-    border-color: var(--accent);
-    background: rgba(45, 91, 255, 0.07);
+  /* order: drag items into numbered slots; the tray holds what is not placed yet */
+  .order-slot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 6px 8px;
+    border: 2px dashed var(--line);
+    border-radius: 16px;
   }
-  .order-item.picked .key {
+  .order-slot.filled {
+    border-style: solid;
+    border-color: var(--accent);
+  }
+  .order-slot.over,
+  .order-tray.over {
+    background: var(--hl);
+    border-color: var(--accent);
+  }
+  .order-slot .key {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
     background: var(--accent);
     color: #fff;
-    animation: pop 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.4);
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .order-slot .order-item {
+    flex: 1;
+    min-height: 44px;
+  }
+  .order-tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px;
+    border: 2px dashed var(--line);
+    border-radius: 16px;
+  }
+  .order-tray > div {
+    flex: 1 1 200px;
+  }
+  .order-empty {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .order-item {
+    touch-action: none;
+    cursor: grab;
+  }
+  .order-item.dragging {
+    z-index: 5;
+    box-shadow: var(--shadow-doc);
+    cursor: grabbing;
   }
   .count-btn {
     justify-content: center;

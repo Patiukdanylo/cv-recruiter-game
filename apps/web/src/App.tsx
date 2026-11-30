@@ -17,11 +17,12 @@ function hasWebGL() {
   }
 }
 
-/** Keeps ui.role in sync with the route (host camera vs player camera). */
+/** Keeps ui.role in sync with the route. Only the host sees the 3D hall; players get the flat 2D UI. */
 function RoleSync() {
   const { pathname } = useLocation();
   useEffect(() => {
-    useUi.getState().set({ role: pathname.startsWith('/host') ? 'host' : 'player' });
+    const host = pathname.startsWith('/host');
+    useUi.getState().set({ role: host ? 'host' : 'player', ...(host ? {} : { room3d: 'off' as const }) });
   }, [pathname]);
   return null;
 }
