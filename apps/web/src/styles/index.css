@@ -321,15 +321,66 @@ body {
     opacity: 0.45;
   }
 
-  /* order: tapped rows get their number */
-  .order-item.picked {
-    border-color: var(--accent);
-    background: rgba(45, 91, 255, 0.07);
+  /* order: drag items into numbered slots; the tray holds what is not placed yet */
+  .order-slot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 6px 8px;
+    border: 2px dashed var(--line);
+    border-radius: 16px;
   }
-  .order-item.picked .key {
+  .order-slot.filled {
+    border-style: solid;
+    border-color: var(--accent);
+  }
+  .order-slot.over,
+  .order-tray.over {
+    background: var(--hl);
+    border-color: var(--accent);
+  }
+  .order-slot .key {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
     background: var(--accent);
     color: #fff;
-    animation: pop 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.4);
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .order-slot .order-item {
+    flex: 1;
+    min-height: 44px;
+  }
+  .order-tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px;
+    border: 2px dashed var(--line);
+    border-radius: 16px;
+  }
+  .order-tray > div {
+    flex: 1 1 200px;
+  }
+  .order-empty {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .order-item {
+    touch-action: none;
+    cursor: grab;
+  }
+  .order-item.dragging {
+    z-index: 5;
+    box-shadow: var(--shadow-doc);
+    cursor: grabbing;
   }
   .count-btn {
     justify-content: center;

@@ -41,7 +41,8 @@ async function answerCard(page: Page, name: string) {
   }
   if (await order.isVisible()) {
     const items = page.getByTestId('order-item');
-    for (let k = 0; k < (await items.count()); k++) await items.nth(k).click();
+    // Each tap moves the first tray item into the next free slot, so the tray shrinks until it is empty.
+    while ((await items.count()) > 0) await items.first().click();
     await order.click();
   } else {
     await answer.click();
