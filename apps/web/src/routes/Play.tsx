@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EV, type Ranking, type Results, type RoomPlayers, type RoundInfo, type RoundSummary, type Table } from '@cv/shared';
 import { BossOverlay } from '../components/BossOverlay';
-import { CvScanner } from '../components/CvScanner';
 import { LookControls } from '../components/LookControls';
 import { sfx } from '../lib/sound';
 import { FeedbackSheet } from '../components/FeedbackSheet';
@@ -23,7 +22,6 @@ export function Play() {
   const g = useGame();
   const [sheetOpen, setSheetOpen] = useState(false);
   const pendingResults = useRef<Results | null>(null);
-  const [scanning, setScanning] = useState(false);
   // The boss explains the round before its first card is fetched (the card timer starts on that fetch).
   const [boss, setBoss] = useState<RoundInfo | null>(null);
   const bossDone = () => {
@@ -163,13 +161,6 @@ export function Play() {
       <FeedbackSheet result={g.result} open={sheetOpen && !!g.result} onNext={onNext} busy={g.busy} />
     ) : undefined;
 
-  if (scanning)
-    return (
-      <GlassPanel label="Scan my own CV">
-        <CvScanner onClose={() => setScanning(false)} />
-      </GlassPanel>
-    );
-
   return (
     <>
     <LookControls />
@@ -187,7 +178,7 @@ export function Play() {
           </Link>
         </section>
       )}
-      {g.phase === 'lobby' && <Lobby name={g.name} playerCount={g.playerCount} onScanCv={() => setScanning(true)} />}
+      {g.phase === 'lobby' && <Lobby name={g.name} playerCount={g.playerCount} />}
       {g.phase === 'card' && g.card && (
         <CardScreen
           card={g.card}
@@ -208,12 +199,7 @@ export function Play() {
         <RoundSummaryScreen summary={g.summary} roundOver={g.roundOver} ranking={g.ranking} />
       )}
       {g.phase === 'results' && g.results && (
-        <>
-          <ResultsScreen results={g.results} />
-          <button type="button" className="ghost" onClick={() => setScanning(true)} data-testid="scan-cv-results">
-            Scan my own CV
-          </button>
-        </>
+        <ResultsScreen results={g.results} />
       )}
     </GlassPanel>
     </>

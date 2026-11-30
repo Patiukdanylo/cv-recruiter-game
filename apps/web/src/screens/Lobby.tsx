@@ -20,7 +20,7 @@ import { sfx } from '../lib/sound';
 import { useGame } from '../store/game';
 import { useUi } from '../store/ui';
 
-type Props = { name: string; playerCount: number; onScanCv: () => void };
+type Props = { name: string; playerCount: number };
 
 function Chips<T extends string>({
   label,
@@ -85,7 +85,7 @@ function Swatches({
 }
 
 /** P2: the wardrobe. Pick a character (the outfit changes your points), optional badge photo, then sit down. */
-export function Lobby({ name, playerCount, onScanCv }: Props) {
+export function Lobby({ name, playerCount }: Props) {
   const g = useGame();
   const room3d = useUi((s) => s.room3d);
   const [editing, setEditing] = useState(!g.seated);
@@ -136,14 +136,9 @@ export function Lobby({ name, playerCount, onScanCv }: Props) {
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="ghost" onClick={() => setEditing(true)}>
-            Change outfit
-          </button>
-          <button type="button" className="ghost" onClick={onScanCv} data-testid="scan-cv">
-            Scan my own CV
-          </button>
-        </div>
+        <button type="button" className="ghost" onClick={() => setEditing(true)}>
+          Change outfit
+        </button>
       </section>
     );
   }
